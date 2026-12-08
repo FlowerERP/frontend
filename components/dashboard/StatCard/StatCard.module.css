@@ -1,0 +1,52 @@
+.stat-card {
+  gap: 16px;
+}
+
+.stat-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.stat-card__title {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.stat-card__badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 16px; /* Бейджи тоже скругленные */
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ... цвета бейджей берем из переменных ... */
+
+.stat-card__value {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.stat-card__footer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-card__description {
+  font-size: 0.85rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stat-card__subtext {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}

@@ -1,0 +1,21 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  font-weight: 500;
+  font-size: 0.9rem;
+  transition: all 0.2s ease;
+  width: 100%;
+}
+
+.button--primary {
+  background-color: var(--primary); /* Изумрудный фон */
+  color: #ffffff; /* Белый текст */
+  border: none;
+}
+
+.button--primary:hover {
+  background-color: var(--primary-hover);
+}

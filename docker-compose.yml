@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: flower-shop-frontend
+    ports:
+      - "3000:3000" # Пробрасываем порт 3000 контейнера на порт 3000 хоста
+    restart: always
+    environment:
+      - NODE_ENV=production

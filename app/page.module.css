@@ -1,0 +1,173 @@
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.dashboard__greeting {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.dashboard__subtitle {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+/* Сетка для быстрых действий */
+.dashboard__actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.quick-action-btn {
+  padding: 10px 20px;
+  background-color: var(--primary);
+  color: var(--primary-text);
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: opacity 0.2s;
+  font-size: 0.9rem;
+  border: none;
+  cursor: pointer;
+}
+
+.quick-action-btn:hover {
+  opacity: 0.9;
+}
+
+.quick-action-btn--secondary {
+  background-color: var(--bg-surface);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+}
+
+.quick-action-btn--secondary:hover {
+  background-color: var(--bg-main);
+}
+
+/* Сетка виджетов (3 в ряд) */
+.dashboard__widgets-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+/* Адаптив: 2 колонки на планшетах, 1 на телефонах */
+@media (max-width: 1024px) {
+  .dashboard__widgets-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .dashboard__widgets-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Блок популярных товаров и последних продаж */
+.popular-section {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+.popular-section__title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Обертка для ограничения высоты списка */
+.popular-section__list-wrapper {
+  max-height: 30vh; /* Ограничиваем высоту 30% от экрана */
+  overflow-y: auto;
+  padding-right: 4px; /* Место под скроллбар */
+}
+
+/* Кастомизация скроллбара (для WebKit) */
+.popular-section__list-wrapper::-webkit-scrollbar {
+  width: 6px;
+}
+
+.popular-section__list-wrapper::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.popular-section__list-wrapper::-webkit-scrollbar-thumb {
+  background-color: var(--border-color);
+  border-radius: 10px;
+}
+
+.popular-section__list-wrapper::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-muted);
+}
+
+.popular-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.popular-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-main);
+  transition: background-color 0.2s;
+}
+
+.popular-item:hover {
+  background-color: var(--border-color);
+}
+
+.popular-item__image {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.popular-item__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.popular-item__name {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.popular-item__stock {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.popular-item__price {
+  margin-left: auto;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.empty-state {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  text-align: center;
+  padding: 24px;
+}

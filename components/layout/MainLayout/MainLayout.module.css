@@ -1,0 +1,12 @@
+.layout {
+  min-height: 100vh;
+  padding-top: var(--header-height);
+  background-color: var(--bg-main);
+}
+
+.layout__content {
+  margin-left: var(--sidebar-width);
+  padding: 24px;
+  /* Убедимся, что контент занимает всю ширину */
+  min-height: calc(100vh - var(--header-height)); 
+}

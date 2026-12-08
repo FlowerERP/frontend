@@ -1,0 +1,32 @@
+.tabs {
+  display: flex;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background-color: var(--bg-main);
+}
+
+.tabs__btn {
+  padding: 6px 16px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  background-color: transparent;
+  transition: all 0.2s;
+  border-right: 1px solid var(--border-color);
+}
+
+.tabs__btn:last-child {
+  border-right: none;
+}
+
+.tabs__btn:hover {
+  background-color: var(--bg-surface);
+  color: var(--text-main);
+}
+
+.tabs__btn--active {
+  background-color: var(--bg-surface);
+  color: var(--primary); /* Активный таб выделяется цветом */
+  font-weight: 600;
+  border-bottom: 2px solid var(--primary); /* Добавляем акцентную линию */
+}

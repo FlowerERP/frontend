@@ -1,0 +1,74 @@
+.user-menu {
+  position: relative;
+}
+
+.user-menu__trigger {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: var(--primary);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 0.9rem;
+  transition: opacity 0.2s;
+}
+
+.user-menu__trigger:hover {
+  opacity: 0.8;
+}
+
+.user-menu__dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 200px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  z-index: 200;
+}
+
+.user-menu__info {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 8px;
+}
+
+.user-menu__name {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.user-menu__role {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.user-menu__item {
+  padding: 8px 12px;
+  font-size: 0.9rem;
+  color: var(--text-main);
+  border-radius: var(--radius-md);
+  text-align: left;
+  transition: background-color 0.2s;
+  width: 100%;
+}
+
+.user-menu__item:hover {
+  background-color: var(--bg-main);
+}
+
+.user-menu__item--danger {
+  color: #ef4444;
+}
+
+.user-menu__item--danger:hover {
+  background-color: rgba(239, 68, 68, 0.1);
+}

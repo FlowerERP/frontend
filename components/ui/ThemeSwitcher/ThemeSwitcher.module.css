@@ -1,0 +1,30 @@
+.switcher {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background-color: var(--bg-surface); /* Фон подложки */
+  padding: 4px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+}
+
+.switcher__btn {
+  padding: 6px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  transition: all 0.2s;
+}
+
+.switcher__btn:hover {
+  color: var(--text-main);
+  background-color: var(--bg-main);
+}
+
+.switcher__btn--active {
+  background-color: var(--primary); /* Зеленая активная кнопка */
+  color: var(--primary-text); /* Черная иконка */
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}

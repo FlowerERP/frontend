@@ -1,0 +1,64 @@
+.file-input-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.file-input-label-text {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-main);
+}
+
+.file-input-dropzone {
+  border: 2px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 24px;
+  text-align: center;
+  cursor: pointer;
+  background-color: var(--bg-main);
+  transition: border-color 0.2s, background-color 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.file-input-dropzone:hover {
+  border-color: var(--primary);
+  background-color: var(--bg-surface);
+}
+
+.file-input-hidden {
+  display: none;
+}
+
+.file-input-preview {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-align: left;
+}
+
+.file-input-image {
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  border: 1px solid var(--border-color);
+}
+
+.file-input-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.file-input-filename {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-main);
+}
+
+.file-input-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}

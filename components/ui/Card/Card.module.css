@@ -1,0 +1,13 @@
+.card {
+  background-color: var(--bg-surface); /* Вернули фон карточкам */
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);     /* Большое скругление */
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.2s, background-color 0.3s;
+}
+
+.card--hoverable:hover {
+  border-color: var(--text-muted);
+}
