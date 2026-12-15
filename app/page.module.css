@@ -34,8 +34,6 @@
   gap: 8px;
   transition: opacity 0.2s;
   font-size: 0.9rem;
-  border: none;
-  cursor: pointer;
 }
 
 .quick-action-btn:hover {
@@ -52,27 +50,20 @@
   background-color: var(--bg-main);
 }
 
-/* Сетка виджетов (3 в ряд) */
-.dashboard__widgets-grid {
+/* --- СЕТКИ ДЛЯ КАРТОЧЕК --- */
+.dashboard__grid-2 {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr 1fr;
   gap: 16px;
 }
 
-/* Адаптив: 2 колонки на планшетах, 1 на телефонах */
-@media (max-width: 1024px) {
-  .dashboard__widgets-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+.dashboard__grid-bottom {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
 }
 
-@media (max-width: 768px) {
-  .dashboard__widgets-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* Блок популярных товаров и последних продаж */
+/* --- БЛОК ПОПУЛЯРНЫХ ТОВАРОВ --- */
 .popular-section {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-color);
@@ -91,27 +82,23 @@
   gap: 8px;
 }
 
-/* Обертка для ограничения высоты списка */
 .popular-section__list-wrapper {
-  max-height: 30vh; /* Ограничиваем высоту 30% от экрана */
+  max-height: 30vh;
   overflow-y: auto;
-  padding-right: 4px; /* Место под скроллбар */
+  padding-right: 4px;
 }
 
-/* Кастомизация скроллбара (для WebKit) */
+/* Скроллбар для списков */
 .popular-section__list-wrapper::-webkit-scrollbar {
   width: 6px;
 }
-
 .popular-section__list-wrapper::-webkit-scrollbar-track {
   background: transparent;
 }
-
 .popular-section__list-wrapper::-webkit-scrollbar-thumb {
   background-color: var(--border-color);
   border-radius: 10px;
 }
-
 .popular-section__list-wrapper::-webkit-scrollbar-thumb:hover {
   background-color: var(--text-muted);
 }
@@ -170,4 +157,36 @@
   font-size: 0.9rem;
   text-align: center;
   padding: 24px;
+}
+
+/* --- АДАПТИВНОСТЬ --- */
+
+/* Планшеты (до 1024px) */
+@media (max-width: 1024px) {
+  .dashboard__grid-2,
+  .dashboard__grid-bottom {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Телефоны (до 768px) */
+@media (max-width: 768px) {
+  .dashboard {
+    gap: 16px;
+  }
+  .dashboard__greeting {
+    font-size: 1.25rem;
+  }
+  .dashboard__actions {
+    flex-direction: column;
+  }
+  .quick-action-btn {
+    justify-content: center;
+  }
+  .popular-section {
+    padding: 16px;
+  }
+  .popular-section__list-wrapper {
+    max-height: 40vh; /* На мобилках список повыше, чтобы было удобно скроллить */
+  }
 }

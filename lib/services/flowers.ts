@@ -19,7 +19,6 @@ export const flowerService = {
     return cachedFlowers!;
   },
 
-  // Теперь при добавлении товара мы не передаем stock
   addFlower: (flower: Omit<Flower, 'id' | 'createdAt' | 'popularity'> & { popularity?: number }): Flower => {
     const flowers = flowerService.getFlowers();
     const newFlower: Flower = {
@@ -48,8 +47,21 @@ export const flowerService = {
     cachedFlowers = updated;
   },
 
-  // Методы purchaseFlowers, sellFlowers, writeOffDefect удалены,
-  // так как за них теперь отвечает inventoryService
+  // Увеличиваем популярность при продаже/закупке
+  incrementPopularity: (ids: string[]): void => {
+    const flowers = flowerService.getFlowers();
+    const updated = flowers.map((flower) => {
+      if (ids.includes(flower.id)) {
+        return {
+          ...flower,
+          popularity: (flower.popularity || 0) + 1,
+        };
+      }
+      return flower;
+    });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    cachedFlowers = updated;
+  },
 
   clearTypeFromFlowers: (typeId: string): void => {
     const flowers = flowerService.getFlowers();

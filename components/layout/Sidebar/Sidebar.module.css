@@ -23,8 +23,8 @@
 }
 
 .sidebar__nav_container {
-  flex: 1; /* Растягиваем, чтобы прижать футер к низу */
-  overflow-y: auto; /* Если пунктов будет много, появится скролл */
+  flex: 1;
+  overflow-y: auto;
 }
 
 .sidebar__group {
@@ -65,8 +65,8 @@
 }
 
 .sidebar__link--active {
-  background-color: var(--primary); /* Темно-серый фон в темной теме */
-  color: var(--primary-text);       /* Белый текст */
+  background-color: var(--primary);
+  color: var(--primary-text);
   font-weight: 600;
 }
 
@@ -88,10 +88,17 @@
   height: 32px;
   border-radius: 50%;
   background-color: var(--primary);
-  color: white;
+  color: var(--primary-text);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: bold;
   font-size: 0.9rem;
+}
+
+/* --- АДАПТИВНОСТЬ --- */
+@media (max-width: 768px) {
+  .sidebar {
+    display: none; /* Скрываем сайдбар на мобильных */
+  }
 }

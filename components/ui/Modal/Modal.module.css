@@ -25,8 +25,6 @@
   justify-content: center;
   z-index: 1000;
   padding: 16px;
-
-  /* Применяем анимацию к фону */
   animation: fadeIn 0.2s ease-out forwards;
 }
 
@@ -38,12 +36,10 @@
   max-height: 90vh;
   overflow-y: auto;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-
-  /* Применяем анимацию к окну */
   animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Модификатор для широких модалок (например, заявка на закупку) */
+/* Модификатор для больших модалок */
 .modal--large {
   max-width: 850px;
 }
@@ -65,9 +61,6 @@
   font-size: 1.5rem;
   color: var(--text-muted);
   line-height: 1;
-  cursor: pointer;
-  background: transparent;
-  border: none;
   transition: color 0.2s;
 }
 
@@ -77,4 +70,25 @@
 
 .modal__body {
   padding: 24px;
+}
+
+/* --- АДАПТИВ --- */
+@media (max-width: 768px) {
+  .modal {
+    max-width: 100%;
+    margin: 8px;
+    max-height: 85vh;
+  }
+
+  .modal--large {
+    max-width: 100%;
+  }
+
+  .modal__header {
+    padding: 12px 16px;
+  }
+
+  .modal__body {
+    padding: 16px;
+  }
 }

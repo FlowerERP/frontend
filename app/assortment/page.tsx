@@ -23,30 +23,25 @@ export default function AssortmentPage() {
   const types = useSyncExternalStore(subscribeToTypes, () => typeService.getTypes(), () => EMPTY_ARRAY);
   const { showToast } = useToast();
 
-  // Стейты для модалок
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
   const [isTypeManagerOpen, setIsTypeManagerOpen] = useState(false);
   const [isBouquetModalOpen, setIsBouquetModalOpen] = useState(false);
 
-  // Стейт для редактирования товара
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
 
-  // Стейты для формы товара
   const [formData, setFormData] = useState({
     name: '', price: '', purchasePrice: '', description: '', image: '', typeId: '',
   });
 
-  // Стейты для формы букета
   const [bouquetName, setBouquetName] = useState('');
   const [bouquetPrice, setBouquetPrice] = useState('');
   const [bouquetDescription, setBouquetDescription] = useState('');
   const [bouquetImage, setBouquetImage] = useState('');
   const [bouquetItems, setBouquetItems] = useState<{ flower: FlowerType; quantity: number }[]>([]);
 
-  // Ref для ловушки фокуса на странице
   const headerActionsRef = useRef<HTMLDivElement>(null);
 
-  // Ловушка фокуса (когда модалки закрыты)
+  // Ловушка фокуса для главных кнопок
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if (isProductModalOpen || isTypeManagerOpen || isBouquetModalOpen) return;
@@ -76,13 +71,13 @@ export default function AssortmentPage() {
   const handleAddType = (name: string) => {
     typeService.addType(name);
     window.dispatchEvent(new Event('types-updated'));
-    showToast('Тип успешно создан', 'success');
+    showToast('Тип продукта создан', 'success');
   };
 
   const handleUpdateType = (id: string, name: string) => {
     typeService.updateType(id, name);
     window.dispatchEvent(new Event('types-updated'));
-    showToast('Тип обновлен', 'success');
+    showToast('Тип продукта обновлен', 'success');
   };
 
   const handleDeleteType = (id: string) => {
@@ -117,42 +112,64 @@ export default function AssortmentPage() {
 
   const handleSaveProduct = (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Валидация
     if (!formData.typeId) {
       showToast('Выберите тип продукта', 'error');
       return;
     }
-
-    if (editingProductId) {
-      flowerService.updateFlower(editingProductId, {
-        name: formData.name,
-        price: Number(formData.price),
-        purchasePrice: Number(formData.purchasePrice),
-        image: formData.image || 'https://via.placeholder.com/150',
-        description: formData.description,
-        typeId: formData.typeId,
-      });
-      showToast('Товар обновлён', 'success');
-    } else {
-      flowerService.addFlower({
-        name: formData.name,
-        price: Number(formData.price),
-        purchasePrice: Number(formData.purchasePrice),
-        image: formData.image || 'https://via.placeholder.com/150',
-        description: formData.description,
-        typeId: formData.typeId,
-      });
-      showToast('Товар добавлен в ассортимент', 'success');
+    if (!formData.name.trim()) {
+      showToast('Введите наименование', 'error');
+      return;
+    }
+    if (!formData.price || Number(formData.price) <= 0) {
+      showToast('Укажите корректную цену продажи', 'error');
+      return;
     }
 
-    window.dispatchEvent(new Event('flowers-updated'));
-    handleCloseProductModal();
+    try {
+      const purchasePrice = formData.purchasePrice ? Number(formData.purchasePrice) : 0;
+      const price = Number(formData.price);
+      const image = formData.image || 'https://via.placeholder.com/150';
+
+      if (editingProductId) {
+        // Редактирование
+        flowerService.updateFlower(editingProductId, {
+          name: formData.name.trim(),
+          price,
+          purchasePrice,
+          image,
+          description: formData.description,
+          typeId: formData.typeId,
+        });
+        showToast('Товар успешно обновлен', 'success');
+      } else {
+        // Создание
+        flowerService.addFlower({
+          name: formData.name.trim(),
+          price,
+          purchasePrice,
+          image,
+          description: formData.description,
+          typeId: formData.typeId,
+        });
+        showToast('Товар успешно добавлен', 'success');
+      }
+
+      window.dispatchEvent(new Event('flowers-updated'));
+      handleCloseProductModal();
+      setFormData({ name: '', price: '', purchasePrice: '', description: '', image: '', typeId: '' });
+    } catch (error) {
+      console.error('Ошибка сохранения товара:', error);
+      showToast('Ошибка при сохранении товара', 'error');
+    }
   };
 
   const handleDeleteProduct = (id: string) => {
     if (confirm('Удалить этот товар?')) {
       flowerService.deleteFlower(id);
       window.dispatchEvent(new Event('flowers-updated'));
-      showToast('Товар удалён', 'success');
+      showToast('Товар удален', 'info');
     }
   };
 
@@ -191,7 +208,7 @@ export default function AssortmentPage() {
     flowerService.addFlower({
       name: bouquetName,
       price: Number(bouquetPrice),
-      purchasePrice: 0, // Себестоимость букета пока не считаем автоматически
+      purchasePrice: 0,
       image: finalImage,
       description: bouquetDescription || 'Готовый букет',
       typeId: 't-bouquet',
@@ -215,6 +232,7 @@ export default function AssortmentPage() {
           <h1 className={styles.title}><FlowerIcon size={24} /> Ассортимент</h1>
 
           <div style={{ display: 'flex', gap: '12px' }} ref={headerActionsRef}>
+
             <button
                 className={styles['add-button']}
                 onClick={() => setIsTypeManagerOpen(true)}
@@ -269,7 +287,7 @@ export default function AssortmentPage() {
                       {typeName}
                     </span>
                     </td>
-                    <td style={{ color: 'var(--text-muted)' }}>{flower.purchasePrice || 0} ₽</td>
+                    <td>{flower.purchasePrice || 0} ₽</td>
                     <td style={{ fontWeight: 600 }}>{flower.price} ₽</td>
                     <td style={{ textAlign: 'right' }}>
                       <button
@@ -303,7 +321,6 @@ export default function AssortmentPage() {
           </table>
         </div>
 
-        {/* Модалка управления типами */}
         <TypeManagerModal
             isOpen={isTypeManagerOpen}
             onClose={handleCloseTypeManager}
@@ -313,7 +330,7 @@ export default function AssortmentPage() {
             onDelete={handleDeleteType}
         />
 
-        {/* Модалка товара (создание / редактирование) */}
+        {/* Модалка товара */}
         <Modal
             isOpen={isProductModalOpen}
             onClose={handleCloseProductModal}
@@ -331,7 +348,7 @@ export default function AssortmentPage() {
             />
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-              <Input label="Цена закупки (₽)" id="purchasePrice" type="number" required value={formData.purchasePrice} onChange={(e) => setFormData({ ...formData, purchasePrice: e.target.value })} />
+              <Input label="Цена закупки (₽)" id="purchasePrice" type="number" value={formData.purchasePrice} onChange={(e) => setFormData({ ...formData, purchasePrice: e.target.value })} />
               <Input label="Цена продажи (₽)" id="price" type="number" required value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} />
             </div>
 

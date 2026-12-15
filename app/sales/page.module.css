@@ -6,6 +6,7 @@
 
 .main-content {
   flex: 1;
+  min-width: 0; /* Важно: предотвращает вылезание flex-элемента */
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -39,7 +40,7 @@
   box-shadow: none !important;
 }
 
-/* --- ФИЛЬТРЫ (ТАБЫ) --- */
+/* --- ФИЛЬТРЫ --- */
 .category-tabs {
   display: flex;
   gap: 8px;
@@ -48,13 +49,11 @@
   align-items: center;
 }
 
-/* Универсальная высота для всех кнопок и оберток */
 .category-tab,
 .category-tab-wrapper {
   height: 32px;
 }
 
-/* Кнопка "Все" (без обертки) */
 .category-tab {
   display: flex;
   align-items: center;
@@ -72,7 +71,6 @@
   cursor: pointer;
 }
 
-/* Обертка для фильтров со звездой */
 .category-tab-wrapper {
   display: flex;
   align-items: center;
@@ -83,7 +81,6 @@
   transition: all 0.2s ease;
 }
 
-/* Кнопка внутри обертки */
 .category-tab-wrapper .category-tab {
   border: none !important;
   background: transparent !important;
@@ -91,7 +88,7 @@
   height: 100%;
 }
 
-/* --- СТИЛИ ДЛЯ ИЗБРАННЫХ (ЗОЛОТЫЕ) --- */
+/* Избранное (золотое) */
 .category-tab-wrapper--favorite {
   border-color: #d4a373;
   background-color: #fefae0;
@@ -106,7 +103,7 @@
   color: #d4a373;
 }
 
-/* --- АКТИВНОЕ СОСТОЯНИЕ (ВЫБРАННЫЙ ТИП) --- */
+/* Активное состояние */
 .category-tab--active {
   background-color: var(--primary);
   color: var(--primary-text);
@@ -127,7 +124,7 @@
   color: var(--primary-text);
 }
 
-/* --- КНОПКА ЗВЕЗДЫ --- */
+/* Звезда */
 .favorite-btn {
   display: flex;
   align-items: center;
@@ -218,6 +215,7 @@
 /* --- КОРЗИНА --- */
 .cart-panel {
   width: 340px;
+  flex-shrink: 0;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
@@ -255,11 +253,15 @@
 .cart-item__info {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .cart-item__name {
   font-size: 0.9rem;
   font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cart-item__controls {
@@ -277,7 +279,7 @@
   color: #ef4444;
 }
 
-/* --- ИНПУТ ЦЕНЫ В КОРЗИНЕ --- */
+/* --- ИНПУТ ЦЕНЫ --- */
 .cart-item__price-input {
   width: 50px;
   background: transparent;
@@ -292,15 +294,6 @@
   cursor: text;
   transition: color 0.2s, background-color 0.2s, box-shadow 0.2s;
   text-align: center;
-}
-
-.cart-item__price-input::-webkit-outer-spin-button,
-.cart-item__price-input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-.cart-item__price-input[type=number] {
-  -moz-appearance: textfield;
 }
 
 .cart-item__price-input:hover {
@@ -394,7 +387,9 @@
 }
 
 /* --- АДАПТИВ --- */
-@media (max-width: 992px) {
+
+/* Планшеты (до 1024px) */
+@media (max-width: 1024px) {
   .page {
     flex-direction: column;
   }
@@ -402,25 +397,40 @@
     width: 100%;
     position: static;
     max-height: none;
+    margin-top: 24px;
+  }
+  .flowers-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   }
 }
 
-.btn-bouquet {
-  width: 100%;
-  padding: 10px;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--primary);
-  color: var(--primary);
-  border-radius: var(--radius-md);
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: background 0.2s;
-  margin-top: 8px;
-}
-
-.btn-bouquet:hover {
-  background-color: var(--badge-positive-bg); /* Легкий зеленый оттенок при наведении */
+/* Телефоны (до 768px) */
+@media (max-width: 768px) {
+  .main-content {
+    gap: 16px;
+  }
+  .search-bar {
+    height: 36px;
+  }
+  .flowers-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .flower-card__title {
+    font-size: 0.85rem;
+  }
+  .flower-card__price {
+    font-size: 0.8rem;
+  }
+  .flower-card__stock {
+    font-size: 0.7rem;
+  }
+  .cart-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .cart-item__controls {
+    justify-content: space-between;
+  }
 }

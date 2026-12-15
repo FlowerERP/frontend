@@ -1,9 +1,16 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
 .page-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 24px;
   gap: 16px;
+  flex-wrap: wrap;
 }
 
 .title {
@@ -17,17 +24,15 @@
 
 .add-button {
   background-color: var(--primary);
-  color: var(--bg-main);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+  color: var(--primary-text);
   padding: 0 16px;
   height: 38px;
   border-radius: var(--radius-md);
   font-weight: 500;
-  font-size: 0.9rem;
-  transition: opacity 0.2s, transform 0.1s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: opacity 0.2s, background-color 0.2s;
   white-space: nowrap;
 }
 
@@ -35,10 +40,139 @@
   opacity: 0.9;
 }
 
-.add-button:active {
-  transform: scale(0.98);
+/* --- БЛОК АКТИВНОЙ ЗАЯВКИ --- */
+.active-request {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  margin-bottom: 24px;
 }
 
+.active-request__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.active-request__title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.active-request__status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #f59e0b;
+  display: inline-block;
+}
+
+.active-request__meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.active-request__total {
+  font-weight: 600;
+}
+
+.active-request__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.active-request__chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.active-request__chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: var(--bg-main);
+  padding: 4px 12px;
+  border-radius: 16px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.active-request__chip-name {
+  font-weight: 500;
+}
+
+.active-request__chip-details {
+  color: var(--text-muted);
+}
+
+/* --- КНОПКИ --- */
+.btn-outline {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  background-color: transparent;
+  color: var(--text-main);
+  transition: background-color 0.2s;
+}
+
+.btn-outline:hover {
+  background-color: var(--bg-main);
+}
+
+.btn-success {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  background-color: var(--badge-positive-bg);
+  color: var(--badge-positive-text);
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: opacity 0.2s;
+}
+
+.btn-success:hover {
+  opacity: 0.9;
+}
+
+.btn-danger {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  background-color: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: background-color 0.2s;
+}
+
+.btn-danger:hover {
+  background-color: rgba(239, 68, 68, 0.2);
+}
+
+/* --- ТАБЛИЦА ОСТАТКОВ --- */
 .table-container {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-color);
@@ -59,6 +193,7 @@
   font-weight: 600;
   color: var(--text-muted);
   border-bottom: 1px solid var(--border-color);
+  white-space: nowrap;
 }
 
 .table td {
@@ -76,97 +211,76 @@
   background-color: var(--bg-main);
 }
 
-/* Новые классы для выравнивания колонки действий */
-.table__th--actions {
-  width: 100px;
-  text-align: right;
-}
-
-.table__td--actions {
-  text-align: right;
-}
-
 .flower-cell {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-/* Обертка для next/image */
-.flower-image-wrapper {
-  position: relative;
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  overflow: hidden;
-  flex-shrink: 0; /* Чтобы картинка не сжималась, если текст длинный */
-}
-
 .flower-name {
   font-weight: 500;
 }
 
-.flower-desc {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  max-width: 300px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.status-badge {
+  font-size: 0.85rem;
 }
 
-.action-btn {
-  color: var(--text-muted);
-  padding: 6px;
-  transition: color 0.2s, background-color 0.2s;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-md);
-}
-
-.action-btn:hover {
-  color: var(--text-main);
-  background-color: var(--border-color);
-}
-
-.action-btn--danger:hover {
+.status-badge--out {
   color: #ef4444;
-  background-color: rgba(239, 68, 68, 0.1);
 }
 
-.form-grid {
+.status-badge--low {
+  color: #f59e0b;
+}
+
+.status-badge--ok {
+  color: var(--badge-positive-text);
+}
+
+/* --- ИСТОРИЯ ЗАЯВОК --- */
+.history-section {
+  margin-top: 40px;
+}
+
+.history-title {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin-bottom: 16px;
   display: flex;
-  flex-direction: column;
-  gap: 16px;
+  align-items: center;
+  gap: 8px;
 }
 
-.form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 8px;
+/* --- АДАПТИВ --- */
+@media (max-width: 1024px) {
+  .active-request__header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .active-request__actions {
+    justify-content: flex-start;
+  }
 }
 
-.btn-cancel {
-  padding: 8px 16px;
-  border-radius: var(--radius-md);
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
-.btn-cancel:hover {
-  background-color: var(--bg-main);
-}
-
-.btn-submit {
-  background-color: var(--primary);
-  color: var(--bg-main);
-  padding: 8px 16px;
-  border-radius: var(--radius-md);
-  font-weight: 500;
-}
-
-.btn-submit:hover {
-  opacity: 0.9;
+@media (max-width: 768px) {
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .add-button {
+    justify-content: center;
+  }
+  .table th,
+  .table td {
+    padding: 12px;
+    font-size: 0.8rem;
+  }
+  .flower-cell {
+    gap: 8px;
+  }
+  .table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
 }

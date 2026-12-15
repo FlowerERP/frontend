@@ -34,6 +34,9 @@
   border-radius: 4px;
   color: var(--text-muted);
   transition: all 0.2s;
+  border: none;
+  background: transparent;
+  cursor: pointer;
 }
 
 .period-btn--active {
@@ -69,8 +72,10 @@
 .chart-body {
   height: 300px;
   width: 100%;
+  min-width: 0; /* Важно для Recharts в grid-контейнере */
 }
 
+/* --- АДАПТИВ --- */
 @media (max-width: 1024px) {
   .stats-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -80,5 +85,18 @@
 @media (max-width: 768px) {
   .stats-grid {
     grid-template-columns: 1fr;
+  }
+
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .chart-card {
+    padding: 16px;
+  }
+
+  .chart-body {
+    height: 250px;
   }
 }
