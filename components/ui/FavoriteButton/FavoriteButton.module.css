@@ -1,0 +1,36 @@
+.favorite-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: none;
+  background-color: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.2s ease, transform 0.1s ease;
+  outline: none;
+}
+
+.favorite-button:hover {
+  color: #eab308;
+}
+
+.favorite-button:active {
+  transform: scale(0.92);
+}
+
+.favorite-button:focus-visible {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+
+.favorite-button--active {
+  color: #eab308;
+}
+
+.favorite-button--sm {
+  width: 28px;
+  height: 28px;
+}

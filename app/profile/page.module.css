@@ -2,7 +2,9 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
+  width: 100%;
   max-width: 800px;
+  min-width: 0;
 }
 
 .header {
@@ -79,11 +81,39 @@
 }
 
 @media (max-width: 768px) {
+  .page {
+    gap: 16px;
+  }
+
   .form-grid {
     grid-template-columns: 1fr;
   }
+
   .header {
     flex-direction: column;
+    gap: 16px;
+    padding: 24px 16px;
     text-align: center;
+  }
+
+  .avatar {
+    width: 64px;
+    height: 64px;
+    font-size: 1.6rem;
+  }
+
+  .user-info h1 {
+    font-size: 1.25rem;
+    overflow-wrap: anywhere;
+  }
+
+  .content {
+    padding: 20px 16px;
+    gap: 20px;
+  }
+
+  .btn-danger {
+    width: 100%;
+    justify-content: center;
   }
 }

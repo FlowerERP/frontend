@@ -1,40 +1,163 @@
 'use client';
 
-import { useState, useMemo, useCallback, useSyncExternalStore, useRef, useEffect } from 'react';
+import { memo, useState, useMemo, useCallback, useSyncExternalStore, useRef, useEffect } from 'react';
 import Image from 'next/image';
-import { Search, ShoppingBag, X, CheckCircle2, Star } from 'lucide-react';
-import { Flower as FlowerType } from '../../lib/types';
+import { ShoppingBag, X, CheckCircle2 } from 'lucide-react';
+import { Flower as FlowerType, ProductType } from '../../lib/types';
 import { flowerService, subscribeToFlowers } from '../../lib/services/flowers';
 import { inventoryService, subscribeToInventory } from '../../lib/services/inventory'; // Сервис остатков
 import { typeService, subscribeToTypes } from '../../lib/services/types';
 import { historyService } from '../../lib/services/history';
-import { favoritesService, subscribeToFavorites } from '../../lib/services/favorites';
+import { getStoreStorageKey } from '../../lib/services/store-scope';
 import { usePersistentCart } from '../../lib/hooks/usePersistentCart';
+import { useFavorites } from '../../lib/hooks/useFavorites';
+import { useDebouncedValue } from '../../lib/hooks/useDebouncedValue';
+import { useIncrementalList } from '../../lib/hooks/useIncrementalList';
+import { usePersistentViewMode, ProductViewMode } from '../../lib/hooks/usePersistentViewMode';
+import { matchesTypeFilter } from '../../lib/utils/product-filter';
+import { buildProductSuggestions, matchesProductSearch } from '../../lib/utils/product-search';
 import { useToast } from '../../providers/ToastProvider';
+import { QUICK_PURCHASE_QUANTITIES } from '../../shared/constants/cart';
 import { Counter } from '../../components/ui/Counter/Counter';
+import { FavoriteButton } from '../../components/ui/FavoriteButton/FavoriteButton';
+import { SearchInput } from '../../components/ui/SearchInput/SearchInput';
+import { ViewToggle } from '../../components/ui/ViewToggle/ViewToggle';
+import { ListFooter } from '../../components/ui/ListFooter/ListFooter';
 import styles from './page.module.css';
 
-const EMPTY_ARRAY: any[] = [];
-const EMPTY_INVENTORY = {}; // Стабильная ссылка для сервера
+const EMPTY_FLOWERS: FlowerType[] = [];
+const EMPTY_TYPES: ProductType[] = [];
+const EMPTY_INVENTORY: Record<string, number> = {}; // Стабильная ссылка для сервера
+const PURCHASES_PAGE_SIZE = 24;
+
+interface PurchaseProductCardProps {
+  flower: FlowerType;
+  stock: number;
+  isSelected: boolean;
+  isFavorite: boolean;
+  viewMode: ProductViewMode;
+  onToggle: (flower: FlowerType) => void;
+  onQuickAdd: (flower: FlowerType, quantity: number) => void;
+  onToggleFavorite: (id: string) => void;
+}
+
+const PurchaseProductCard = memo(({
+  flower,
+  stock,
+  isSelected,
+  isFavorite,
+  viewMode,
+  onToggle,
+  onQuickAdd,
+  onToggleFavorite,
+}: PurchaseProductCardProps) => {
+  const isList = viewMode === 'list';
+  const cardClassName = [
+    styles['flower-card'],
+    isSelected ? styles['flower-card--selected'] : '',
+    isList ? styles['flower-card--list'] : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <div
+      className={cardClassName}
+      onClick={() => onToggle(flower)}
+      style={{ userSelect: 'none' }}
+      tabIndex={-1}
+    >
+      <div
+        className={`${styles['flower-card__image']} ${
+          isList ? styles['flower-card__image--list'] : ''
+        }`}
+      >
+        <Image
+          src={flower.image}
+          alt={flower.name}
+          fill
+          sizes={isList ? '36px' : '(max-width: 768px) 50vw, 200px'}
+          style={{ objectFit: 'cover' }}
+          unoptimized={flower.image.startsWith('data:')}
+          draggable={false}
+        />
+        {!isList && (
+          <FavoriteButton
+            isFavorite={isFavorite}
+            onToggle={() => onToggleFavorite(flower.id)}
+            className={styles['flower-card__favorite']}
+          />
+        )}
+      </div>
+      <div
+        className={`${styles['flower-card__content']} ${
+          isList ? styles['flower-card__content--list'] : ''
+        }`}
+      >
+        <div
+          className={`${styles['flower-card__info']} ${
+            isList ? styles['flower-card__info--list'] : ''
+          }`}
+        >
+          <div className={styles['flower-card__title']}>{flower.name}</div>
+          <div className={styles['flower-card__price']}>{flower.purchasePrice || 0} ₽ / шт.</div>
+          <div
+            className={`${styles['flower-card__stock']} ${
+              isList ? styles['flower-card__stock--list'] : ''
+            }`}
+          >
+            На складе: {stock} шт.
+          </div>
+        </div>
+        <div
+          className={`${styles['flower-card__quick']} ${
+            isList ? styles['flower-card__quick--list'] : ''
+          }`}
+        >
+          {QUICK_PURCHASE_QUANTITIES.map((quantity) => (
+            <button
+              key={quantity}
+              type="button"
+              className={styles['flower-card__quick-btn']}
+              title={`Добавить ${quantity} шт.`}
+              aria-label={`Добавить ${quantity} шт.`}
+              onClick={(event) => {
+                event.stopPropagation();
+                onQuickAdd(flower, quantity);
+              }}
+              tabIndex={-1}
+            >
+              +{quantity}
+            </button>
+          ))}
+        </div>
+        {isList && (
+          <FavoriteButton
+            isFavorite={isFavorite}
+            onToggle={() => onToggleFavorite(flower.id)}
+            className={`${styles['flower-card__favorite']} ${styles['flower-card__favorite--list']}`}
+          />
+        )}
+      </div>
+    </div>
+  );
+});
+PurchaseProductCard.displayName = 'PurchaseProductCard';
 
 export default function PurchasesPage() {
   const flowers = useSyncExternalStore(
       subscribeToFlowers,
       () => flowerService.getFlowers(),
-      () => EMPTY_ARRAY
+      () => EMPTY_FLOWERS
   );
 
   const types = useSyncExternalStore(
       subscribeToTypes,
       () => typeService.getTypes(),
-      () => EMPTY_ARRAY
+      () => EMPTY_TYPES
   );
 
-  const favorites = useSyncExternalStore(
-      subscribeToFavorites,
-      () => favoritesService.getFavorites(),
-      () => EMPTY_ARRAY
-  );
+  const { favorites, toggleFavorite } = useFavorites();
 
   // Подписываемся на инвентарь
   const inventory = useSyncExternalStore(
@@ -46,9 +169,15 @@ export default function PurchasesPage() {
   const { showToast } = useToast();
 
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearchQuery = useDebouncedValue(searchQuery, 200);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [viewMode, setViewMode] = usePersistentViewMode(
+    getStoreStorageKey('purchases-view'),
+    'cards',
+  );
 
-  const { cart, setCart, isHydrated } = usePersistentCart('purchases-cart', flowers);
+  const cartStorageKey = getStoreStorageKey('purchases-cart');
+  const { cart, setCart, isHydrated } = usePersistentCart(cartStorageKey, flowers);
 
   const [isSuccess, setIsSuccess] = useState(false);
 
@@ -102,35 +231,38 @@ export default function PurchasesPage() {
     }
   };
 
-  // Сортировка типов: сначала избранные
-  const sortedTypes = useMemo(() => {
-    return [...types].sort((a, b) => {
-      const isAFav = favorites.includes(a.id);
-      const isBFav = favorites.includes(b.id);
-      if (isAFav && !isBFav) return -1;
-      if (!isAFav && isBFav) return 1;
-      return 0;
-    });
-  }, [types, favorites]);
-
-  const handleToggleFavorite = (e: React.MouseEvent, typeId: string) => {
-    e.stopPropagation();
-    favoritesService.toggleFavorite(typeId);
-    window.dispatchEvent(new Event('favorites-updated'));
-  };
-
-  // Фильтрация и сортировка товаров
-  const filteredAndSortedFlowers = useMemo(() => {
+  const categoryFlowers = useMemo(() => {
     return [...flowers]
-        .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
-        .filter((f) => {
-          const matchesSearch = f.name.toLowerCase().includes(searchQuery.toLowerCase());
-          const matchesCategory = selectedCategory === 'all' || f.typeId === selectedCategory;
-          return matchesSearch && matchesCategory;
-        });
-  }, [flowers, searchQuery, selectedCategory]);
+      .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
+      .filter((flower) => matchesTypeFilter(flower, selectedCategory, favorites));
+  }, [flowers, selectedCategory, favorites]);
 
-  const handleCardClick = (flower: FlowerType) => {
+  const filteredAndSortedFlowers = useMemo(() => {
+    return categoryFlowers.filter((flower) =>
+      matchesProductSearch(flower.name, debouncedSearchQuery),
+    );
+  }, [categoryFlowers, debouncedSearchQuery]);
+
+  const searchSuggestions = useMemo(() => {
+    return buildProductSuggestions(categoryFlowers, debouncedSearchQuery, {
+      limit: 8,
+      getHint: (flower) => `${flower.purchasePrice || 0} ₽`,
+    });
+  }, [categoryFlowers, debouncedSearchQuery]);
+
+  const {
+    visibleItems,
+    hasMore,
+    loadMore,
+    sentinelRef,
+    total,
+    visibleCount,
+  } = useIncrementalList(filteredAndSortedFlowers, {
+    pageSize: PURCHASES_PAGE_SIZE,
+    resetKey: `${debouncedSearchQuery}|${selectedCategory}`,
+  });
+
+  const handleCardClick = useCallback((flower: FlowerType) => {
     const existingItem = cart.find((item) => item.flower.id === flower.id);
 
     if (existingItem) {
@@ -138,7 +270,23 @@ export default function PurchasesPage() {
     } else {
       setCart([...cart, { flower, quantity: 10, customPrice: flower.purchasePrice || 0 }]); // Берем цену закупки
     }
-  };
+  }, [cart, setCart]);
+
+  const handleQuickAdd = useCallback((flower: FlowerType, quantity: number) => {
+    const existingItem = cart.find((item) => item.flower.id === flower.id);
+
+    if (existingItem) {
+      setCart(
+        cart.map((item) =>
+          item.flower.id === flower.id
+            ? { ...item, quantity: item.quantity + quantity }
+            : item,
+        ),
+      );
+    } else {
+      setCart([...cart, { flower, quantity, customPrice: flower.purchasePrice || 0 }]);
+    }
+  }, [cart, setCart]);
 
   const handleRemoveFromCart = (id: string) => {
     setCart(cart.filter((item) => item.flower.id !== id));
@@ -174,20 +322,35 @@ export default function PurchasesPage() {
     if (cart.length === 0) return;
 
     try {
-      // 1. Обновляем остатки (в сервисе инвентаря)
-      cart.forEach(item => {
-        inventoryService.updateStock(item.flower.id, item.quantity);
+      // 1. Обновляем остатки одним сохранением
+      const stockDeltas: Record<string, number> = {};
+      cart.forEach((item) => {
+        stockDeltas[item.flower.id] = (stockDeltas[item.flower.id] ?? 0) + item.quantity;
       });
+      inventoryService.updateStockBatch(stockDeltas);
 
       // 2. Записываем в историю
-      historyService.addRecord('purchase', cartTotal, cartCount);
+      historyService.addRecord(
+          'purchase',
+          cartTotal,
+          cartCount,
+          cart.map((item) => ({
+            id: item.flower.id,
+            name: item.flower.name,
+            quantity: item.quantity,
+            price: item.customPrice,
+            purchasePrice: item.flower.purchasePrice || 0,
+            details: item.flower.description,
+            typeId: item.flower.typeId,
+          }))
+      );
 
       // 3. Уведомляем подписчиков
       window.dispatchEvent(new Event('history-updated'));
 
       // 4. Очищаем корзину
       setCart([]);
-      localStorage.removeItem('purchases-cart');
+      localStorage.removeItem(cartStorageKey);
 
       setIsSuccess(true);
       showToast('Закупка успешно проведена!', 'success');
@@ -196,25 +359,25 @@ export default function PurchasesPage() {
       console.error(error);
       showToast('Ошибка при проведении закупки', 'error');
     }
-  }, [cart, cartTotal, cartCount, setCart, showToast]);
+  }, [cart, cartTotal, cartCount, setCart, showToast, cartStorageKey]);
 
   if (!isHydrated) return null;
 
   return (
       <div className={styles.page}>
         <div className={styles['main-content']}>
-          {/* Поиск */}
-          <div className={styles['search-bar']}>
-            <Search size={18} color="var(--text-muted)" />
-            <input
-                ref={searchInputRef}
-                type="text"
-                placeholder="Поиск товара по названию..."
-                className={styles['search-input']}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                tabIndex={-1}
+          <div className={styles.toolbar}>
+            <SearchInput
+              className={styles['toolbar__search']}
+              inputRef={searchInputRef}
+              value={searchQuery}
+              onChange={setSearchQuery}
+              suggestions={searchSuggestions}
+              placeholder="Поиск товара по названию..."
+              ariaLabel="Поиск товара"
+              tabIndex={-1}
             />
+            <ViewToggle value={viewMode} onChange={setViewMode} />
           </div>
 
           {/* Фильтры */}
@@ -226,73 +389,57 @@ export default function PurchasesPage() {
             >
               Все
             </button>
-            {sortedTypes.map((type) => {
-              const isFavorite = favorites.includes(type.id);
+            {types.map((type) => {
               const isSelected = selectedCategory === type.id;
 
               return (
-                  <div
+                  <button
                       key={type.id}
-                      className={`${styles['category-tab-wrapper']} ${isFavorite ? styles['category-tab-wrapper--favorite'] : ''}`}
+                      className={`${styles['category-tab']} ${isSelected ? styles['category-tab--active'] : ''}`}
+                      onClick={() => setSelectedCategory(type.id)}
+                      tabIndex={-1}
                   >
-                    <button
-                        className={`${styles['category-tab']} ${isSelected ? styles['category-tab--active'] : ''}`}
-                        onClick={() => setSelectedCategory(type.id)}
-                        tabIndex={-1}
-                    >
-                      {type.name}
-                    </button>
-                    <button
-                        className={styles['favorite-btn']}
-                        onClick={(e) => handleToggleFavorite(e, type.id)}
-                        title={isFavorite ? "Убрать из избранного" : "В избранное"}
-                        tabIndex={-1}
-                    >
-                      {isFavorite ? <Star size={14} fill="currentColor" /> : <Star size={14} />}
-                    </button>
-                  </div>
+                    {type.name}
+                  </button>
               );
             })}
           </div>
 
           {/* Сетка товаров */}
-          <div className={styles['flowers-grid']}>
-            {filteredAndSortedFlowers.map((flower) => {
+          <div
+            className={`${styles['flowers-grid']} ${
+              viewMode === 'list' ? styles['flowers-grid--list'] : ''
+            }`}
+          >
+            {visibleItems.map((flower) => {
               const isSelected = cart.some((item) => item.flower.id === flower.id);
-              const stock = inventory[flower.id] || 0; // Берем остаток из инвентаря
 
               return (
-                  <div
-                      key={flower.id}
-                      className={`${styles['flower-card']} ${isSelected ? styles['flower-card--selected'] : ''}`}
-                      onClick={() => handleCardClick(flower)}
-                      style={{ userSelect: 'none' }}
-                      tabIndex={-1}
-                  >
-                    <div className={styles['flower-card__image']}>
-                      <Image
-                          src={flower.image}
-                          alt={flower.name}
-                          fill
-                          sizes="(max-width: 768px) 100vw, 200px"
-                          style={{ objectFit: 'cover' }}
-                          unoptimized={flower.image.startsWith('data:')}
-                          draggable={false}
-                      />
-                    </div>
-                    <div className={styles['flower-card__content']}>
-                      <div className={styles['flower-card__title']}>{flower.name}</div>
-                      <div className={styles['flower-card__price']}>{flower.purchasePrice || 0} ₽ / шт.</div>
-                      <div className={styles['flower-card__stock']}>На складе: {stock} шт.</div>
-                    </div>
-                  </div>
+                <PurchaseProductCard
+                  key={flower.id}
+                  flower={flower}
+                  stock={inventory[flower.id] || 0}
+                  isSelected={isSelected}
+                  isFavorite={favorites.includes(flower.id)}
+                  viewMode={viewMode}
+                  onToggle={handleCardClick}
+                  onQuickAdd={handleQuickAdd}
+                  onToggleFavorite={toggleFavorite}
+                />
               );
             })}
             {filteredAndSortedFlowers.length === 0 && (
-                <div style={{ gridColumn: '1 / -1', textAlign: 'center', color: 'var(--text-muted)', padding: '32px' }}>
+                <div className={styles['empty-results']}>
                   Ничего не найдено
                 </div>
             )}
+            <ListFooter
+              sentinelRef={sentinelRef}
+              hasMore={hasMore}
+              onShowMore={loadMore}
+              visibleCount={visibleCount}
+              total={total}
+            />
           </div>
         </div>
 

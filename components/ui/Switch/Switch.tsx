@@ -1,4 +1,7 @@
-import styles from './Switch.module.css';
+'use client';
+
+import { Label } from '../label';
+import { Switch as SwitchPrimitive } from '../switch';
 
 interface SwitchProps {
   id: string;
@@ -10,20 +13,12 @@ interface SwitchProps {
 
 export const Switch = ({ id, label, description, checked, onChange }: SwitchProps) => {
   return (
-    <div className={styles['switch-wrapper']}>
-      <div className={styles['switch-label-group']}>
-        <label htmlFor={id} className={styles['switch-label']}>{label}</label>
-        {description && <span className={styles['switch-description']}>{description}</span>}
+    <div className="flex items-center justify-between gap-4 border-b border-border py-4 last:border-b-0">
+      <div className="grid gap-1">
+        <Label htmlFor={id}>{label}</Label>
+        {description && <span className="text-sm text-muted-foreground">{description}</span>}
       </div>
-      <label className={styles.switch}>
-        <input 
-          type="checkbox" 
-          id={id} 
-          checked={checked} 
-          onChange={(e) => onChange(e.target.checked)} 
-        />
-        <span className={styles.slider}></span>
-      </label>
+      <SwitchPrimitive id={id} checked={checked} onCheckedChange={onChange} />
     </div>
   );
 };

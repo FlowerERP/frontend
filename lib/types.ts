@@ -2,6 +2,8 @@ import { LucideIcon } from 'lucide-react';
 
 export type Role = 'owner' | 'florist';
 
+export type SocialProvider = 'vk' | 'max' | 'yandex';
+
 export interface NavItem {
   id: string;
   label: string;
@@ -18,6 +20,7 @@ export interface NavGroup {
 export interface ProductType {
   id: string;
   name: string;
+  system?: boolean;
 }
 
 export interface Flower {
@@ -62,15 +65,6 @@ export interface SaleRecord {
   itemsCount: number;
 }
 
-export interface OperationRecord {
-  id: string;
-  type: 'sale' | 'purchase' | 'defect'; // <--- Должно быть
-  date: string;
-  amount: number;
-  itemsCount: number;
-  items?: OperationItem[];
-}
-
 export interface RequestItem {
   flowerId: string;
   name: string;
@@ -86,6 +80,7 @@ export interface PurchaseRequest {
   status: 'active' | 'completed'; // Статус заявки
   totalAmount: number; // Итоговая сумма
   items: RequestItem[];
+  storeId?: string;
 }
 
 export interface OperationItem {
@@ -93,16 +88,110 @@ export interface OperationItem {
   name: string;
   quantity: number;
   price: number;
+  basePrice?: number; // Цена до применения скидки
   purchasePrice?: number;
   details?: string;
   typeId?: string; // <--- Добавили
 }
 
+export type OperationType = 'sale' | 'purchase' | 'defect';
+
 export interface OperationRecord {
   id: string;
-  type: 'sale' | 'purchase' | 'defect';
+  type: OperationType;
   date: string;
   amount: number;
   itemsCount: number;
-  items?: OperationItem[]; // <--- Добавили детализацию
+  items?: OperationItem[];
+  discountPercent?: number;
+  storeId?: string;
+  employeeId?: string;
+  employeeName?: string;
+  isArchived?: boolean;
+}
+
+export interface User {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email?: string;
+  phone?: string;
+  passwordHash?: string;
+  role: Role;
+  ownerId?: string;
+  storeIds?: string[];
+  provider?: SocialProvider;
+  providerId?: string;
+  createdAt: string;
+}
+
+export interface SessionUser {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email?: string;
+  phone?: string;
+  role: Role;
+  ownerId?: string;
+  storeIds: string[];
+  provider?: SocialProvider;
+}
+
+export interface JwtPayload {
+  sub: string;
+  firstName: string;
+  lastName: string;
+  role: Role;
+  ownerId?: string;
+  storeIds: string[];
+  iat: number;
+  exp: number;
+}
+
+export interface Store {
+  id: string;
+  ownerId: string;
+  name: string;
+  address?: string;
+  createdAt: string;
+}
+
+export type InviteStatus = 'active' | 'used' | 'revoked' | 'expired';
+
+export type StoredInviteStatus = Exclude<InviteStatus, 'expired'>;
+
+export interface StoreInvite {
+  id: string;
+  token: string;
+  ownerId: string;
+  status: StoredInviteStatus;
+  createdAt: string;
+  expiresAt: string;
+  usedBy?: string;
+  usedAt?: string;
+}
+
+export interface InviteState {
+  invite: StoreInvite | null;
+  status: InviteStatus | 'missing';
+}
+
+export type SubscriptionPlanId = 'trial' | 'monthly' | 'yearly';
+
+export interface Subscription {
+  planId: SubscriptionPlanId;
+  isTrial: boolean;
+  trialUsed: boolean;
+  startedAt: string;
+  expiresAt: string;
+}
+
+export interface WorkShift {
+  id: string;
+  ownerId: string;
+  storeId: string;
+  employeeId: string;
+  date: string; // YYYY-MM-DD
+  startTime: string; // HH:MM
+  endTime: string; // HH:MM
 }

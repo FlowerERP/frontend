@@ -1,82 +1,112 @@
 import { PurchaseRequest, RequestItem } from '../types';
+import {
+  buildStoreStorageKey,
+  getActiveStoreIdForCurrentUser,
+  subscribeToStoreChange,
+} from './store-scope';
+import { canUseStorage, readJson, removeStorage, writeJson } from './storage';
 
-const ACTIVE_KEY = 'flower-shop-active-request';
-const HISTORY_KEY = 'flower-shop-request-history';
+const ACTIVE_NAME = 'active-request';
+const HISTORY_NAME = 'request-history';
+const EMPTY_REQUESTS: PurchaseRequest[] = [];
 
+let cachedStoreId: string | null = null;
 let cachedActive: PurchaseRequest | null = null;
 let cachedHistory: PurchaseRequest[] | null = null;
-let isInitialized = false;
 
-const calculateTotal = (items: RequestItem[]) =>
-    items.reduce((sum, item) => sum + item.customPrice * item.quantity, 0);
+const calculateTotal = (items: RequestItem[]) => {
+  return items.reduce((sum, item) => sum + item.customPrice * item.quantity, 0);
+};
+
+const ensureCache = (): string | null => {
+  if (!canUseStorage()) return null;
+
+  const storeId = getActiveStoreIdForCurrentUser();
+  if (!storeId) return null;
+
+  if (cachedStoreId !== storeId) {
+    cachedStoreId = storeId;
+    cachedActive = readJson<PurchaseRequest | null>(
+      buildStoreStorageKey(ACTIVE_NAME, storeId),
+      null,
+    );
+    const storedHistory = readJson<PurchaseRequest[]>(
+      buildStoreStorageKey(HISTORY_NAME, storeId),
+      [],
+    );
+    cachedHistory = Array.isArray(storedHistory) ? storedHistory : [];
+  }
+
+  return storeId;
+};
 
 export const requestService = {
-    getActiveRequest: (): PurchaseRequest | null => {
-        if (typeof window === 'undefined') return null;
-        if (isInitialized) return cachedActive;
+  getActiveRequest: (): PurchaseRequest | null => {
+    const storeId = ensureCache();
+    if (!storeId) return null;
 
-        const stored = localStorage.getItem(ACTIVE_KEY);
-        if (stored) cachedActive = JSON.parse(stored);
-        isInitialized = true;
-        return cachedActive;
-    },
+    return cachedActive;
+  },
 
-    saveActiveRequest: (items: RequestItem[]): void => {
-        const request: PurchaseRequest = {
-            id: crypto.randomUUID(),
-            createdAt: new Date().toISOString(),
-            status: 'active',
-            totalAmount: calculateTotal(items),
-            items,
-        };
-        localStorage.setItem(ACTIVE_KEY, JSON.stringify(request));
-        cachedActive = request;
-        isInitialized = true;
-    },
+  saveActiveRequest: (items: RequestItem[]): void => {
+    const storeId = ensureCache();
+    if (!storeId) return;
 
-    completeRequest: (): void => {
-        if (!cachedActive) return;
+    const request: PurchaseRequest = {
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+      status: 'active',
+      totalAmount: calculateTotal(items),
+      items,
+      storeId,
+    };
+    writeJson(buildStoreStorageKey(ACTIVE_NAME, storeId), request);
+    cachedActive = request;
+  },
 
-        const completed: PurchaseRequest = {
-            ...cachedActive,
-            status: 'completed',
-            completedAt: new Date().toISOString(),
-        };
+  completeRequest: (): void => {
+    const storeId = ensureCache();
+    if (!storeId || !cachedActive) return;
 
-        // Добавляем в историю
-        const history = requestService.getHistory();
-        const updatedHistory = [completed, ...history || []];
-        localStorage.setItem(HISTORY_KEY, JSON.stringify(updatedHistory));
-        cachedHistory = updatedHistory;
+    const completed: PurchaseRequest = {
+      ...cachedActive,
+      status: 'completed',
+      completedAt: new Date().toISOString(),
+    };
 
-        // Очищаем активную
-        localStorage.removeItem(ACTIVE_KEY);
-        cachedActive = null;
-        isInitialized = true;
-    },
+    const history = requestService.getHistory() || [];
+    const updatedHistory = [completed, ...history];
+    writeJson(buildStoreStorageKey(HISTORY_NAME, storeId), updatedHistory);
+    cachedHistory = updatedHistory;
 
-    clearActiveRequest: (): void => {
-        localStorage.removeItem(ACTIVE_KEY);
-        cachedActive = null;
-        isInitialized = true;
-    },
+    removeStorage(buildStoreStorageKey(ACTIVE_NAME, storeId));
+    cachedActive = null;
+  },
 
-    getHistory: (): PurchaseRequest[] | null => {
-        if (typeof window === 'undefined') return [];
-        if (cachedHistory) return cachedHistory;
+  clearActiveRequest: (): void => {
+    const storeId = ensureCache();
+    if (!storeId) return;
 
-        const stored = localStorage.getItem(HISTORY_KEY);
-        if (stored) cachedHistory = JSON.parse(stored);
-        else cachedHistory = [];
-        return cachedHistory;
-    }
+    removeStorage(buildStoreStorageKey(ACTIVE_NAME, storeId));
+    cachedActive = null;
+  },
+
+  getHistory: (): PurchaseRequest[] => {
+    const storeId = ensureCache();
+    if (!storeId) return EMPTY_REQUESTS;
+
+    return cachedHistory ?? EMPTY_REQUESTS;
+  },
 };
 
 export const subscribeToRequest = (callback: () => void) => {
-    window.addEventListener('storage', callback);
-    window.addEventListener('request-updated', callback);
-    return () => {
-        window.removeEventListener('storage', callback);
-        window.removeEventListener('request-updated', callback);
-    };
+  window.addEventListener('storage', callback);
+  window.addEventListener('request-updated', callback);
+  const unsubscribeStore = subscribeToStoreChange(callback);
+
+  return () => {
+    window.removeEventListener('storage', callback);
+    window.removeEventListener('request-updated', callback);
+    unsubscribeStore();
+  };
 };

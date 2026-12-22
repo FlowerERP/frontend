@@ -4,35 +4,36 @@ import {
   Package, 
   Sprout,
   PackageSearch,
-  Home
+  Home,
+  History
 } from 'lucide-react';
 import { NavGroup } from './types';
 
 // --- НАВИГАЦИЯ ---
 export const NAVIGATION: NavGroup[] = [
   {
-    title: 'Основное',
+    title: 'Обзор',
     items: [
       { id: 'home', label: 'Главная', icon: Home, href: '/', roles: ['owner'] },
       { id: 'stats', label: 'Статистика', icon: BarChart3, href: '/stats', roles: ['owner'] },
     ],
   },
   {
-    title: 'Процессы',
+    title: 'Торговля',
     items: [
       { id: 'sales', label: 'Продажи', icon: ShoppingCart, href: '/sales', roles: ['owner', 'florist'] },
-      { id: 'purchases', label: 'Закупки', icon: Package, href: '/purchases', roles: ['owner', 'florist'] },
-      { id: 'stock', label: 'Остатки', icon: PackageSearch, href: '/stock', roles: ['owner', 'florist'] },
+      { id: 'purchases', label: 'Закупки', icon: Package, href: '/purchases', roles: ['owner'] },
+      { id: 'history', label: 'История операций', icon: History, href: '/history', roles: ['owner'] },
+    ],
+  },
+  {
+    title: 'Каталог и склад',
+    items: [
       { id: 'assortment', label: 'Ассортимент', icon: Sprout, href: '/assortment', roles: ['owner'] },
+      { id: 'stock', label: 'Остатки', icon: PackageSearch, href: '/stock', roles: ['owner'] },
     ],
   },
 ];
-
-// --- ПОЛЬЗОВАТЕЛЬ ---
-export const MOCK_USER = {
-  name: 'Елена',
-  role: 'owner' as const, 
-};
 
 // --- ДАННЫЕ ДЛЯ ДАШБОРДА ---
 export interface StatCardData {

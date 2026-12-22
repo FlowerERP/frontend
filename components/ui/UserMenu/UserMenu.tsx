@@ -1,73 +1,123 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import styles from './UserMenu.module.css';
-import { MOCK_USER } from '../../../lib/constants';
+import { useRouter } from 'next/navigation';
+import {
+  Archive,
+  CreditCard,
+  LifeBuoy,
+  LogOut,
+  Settings,
+  Store as StoreIcon,
+  User as UserIcon,
+  Users,
+} from 'lucide-react';
 import { useUser } from '../../../providers/UserProvider';
+import { Button } from '../button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '../dropdown-menu';
+
+const ROLE_LABELS = {
+  owner: 'Владелец',
+  florist: 'Флорист',
+} as const;
 
 export const UserMenu = () => {
-  const [isOpen, setIsOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const { role } = useUser();
+  const router = useRouter();
+  const { user, logout } = useUser();
 
-  // Закрываем меню при клике вне его области
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  if (!user) return null;
+
+  const displayName = `${user.firstName} ${user.lastName}`.trim();
+  const initial = user.firstName.trim().charAt(0).toUpperCase() || '?';
+  const isOwner = user.role === 'owner';
+
+  const handleLogout = () => {
+    logout();
+    router.replace('/login');
+  };
 
   return (
-    <div className={styles['user-menu']} ref={menuRef}>
-      <button 
-        className={styles['user-menu__trigger']}
-        onClick={() => setIsOpen(!isOpen)}
-        tabIndex={-1} // <--- УБИРАЕМ ИЗ TAB-НАВИГАЦИИ
-      >
-        {MOCK_USER.name[0]}
-      </button>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="secondary"
+          size="icon"
+          className="shrink-0 rounded-full"
+          tabIndex={-1}
+          aria-label="Меню пользователя"
+        >
+          {initial}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuLabel className="font-normal">
+          <div className="font-medium">{displayName}</div>
+          <div className="text-xs text-muted-foreground">{ROLE_LABELS[user.role]}</div>
+        </DropdownMenuLabel>
 
-      {isOpen && (
-        <div className={styles['user-menu__dropdown']}>
-          <div className={styles['user-menu__info']}>
-            <div className={styles['user-menu__name']}>{MOCK_USER.name}</div>
-            <div className={styles['user-menu__role']}>
-              {role === 'owner' ? 'Владелец' : 'Флорист'}
-            </div>
-          </div>
-          
-          <Link 
-            href="/profile" 
-            className={styles['user-menu__item']} 
-            onClick={() => setIsOpen(false)}
-            tabIndex={-1} // <--- УБИРАЕМ ИЗ TAB-НАВИГАЦИИ
-          >
-            Профиль
+        {isOwner && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/profile" tabIndex={-1}>
+                <UserIcon />
+                Профиль
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/stores" tabIndex={-1}>
+                <StoreIcon />
+                Магазины
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/employees" tabIndex={-1}>
+                <Users />
+                Сотрудники
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/archive" tabIndex={-1}>
+                <Archive />
+                Архивные данные
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/settings" tabIndex={-1}>
+                <Settings />
+                Настройки
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/subscription" tabIndex={-1}>
+                <CreditCard />
+                Подписка
+              </Link>
+            </DropdownMenuItem>
+          </>
+        )}
+
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/support" tabIndex={-1}>
+            <LifeBuoy />
+            Поддержка
           </Link>
-          
-          <Link 
-            href="/settings" 
-            className={styles['user-menu__item']} 
-            onClick={() => setIsOpen(false)}
-            tabIndex={-1} // <--- УБИРАЕМ ИЗ TAB-НАВИГАЦИИ
-          >
-            Настройки
-          </Link>
-          
-          <button 
-            className={`${styles['user-menu__item']} ${styles['user-menu__item--danger']}`} 
-            onClick={() => setIsOpen(false)}
-            tabIndex={-1} // <--- УБИРАЕМ ИЗ TAB-НАВИГАЦИИ
-          >
-            Выйти
-          </button>
-        </div>
-      )}
-    </div>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive" tabIndex={-1} onSelect={handleLogout}>
+          <LogOut />
+          Выйти
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };

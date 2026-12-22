@@ -1,25 +1,66 @@
 import { Flower } from '../types';
-import { INITIAL_FLOWERS } from '../mock-data';
+import { buildStoreStorageKey, getActiveStoreIdForCurrentUser, subscribeToStoreChange } from './store-scope';
+import { canUseStorage, readJson, writeJson } from './storage';
 
-const STORAGE_KEY = 'flower-shop-assortment';
+const STORAGE_NAME = 'assortment';
+const SEED_MARKER_NAME = 'assortment-seeded';
+const DEFAULT_FLOWER_PREFIX = 'default-';
+const EMPTY_FLOWERS: Flower[] = [];
+
+let cachedStoreId: string | null = null;
 let cachedFlowers: Flower[] | null = null;
+
+const persistFlowers = (storeId: string, flowers: Flower[]): void => {
+  writeJson(buildStoreStorageKey(STORAGE_NAME, storeId), flowers);
+  cachedStoreId = storeId;
+  cachedFlowers = flowers;
+};
+
+const loadFlowers = (storeId: string): Flower[] => {
+  const key = buildStoreStorageKey(STORAGE_NAME, storeId);
+  const markerKey = buildStoreStorageKey(SEED_MARKER_NAME, storeId);
+  const stored = window.localStorage.getItem(key);
+
+  if (!stored) {
+    cachedStoreId = storeId;
+    cachedFlowers = EMPTY_FLOWERS;
+    return EMPTY_FLOWERS;
+  }
+
+  const parsed = readJson<Flower[]>(key, []);
+  const flowers = Array.isArray(parsed) ? parsed : [];
+  // Убираем автоматически добавленные стартовые товары прежних версий приложения.
+  const cleaned = flowers.filter((flower) => !flower.id.startsWith(DEFAULT_FLOWER_PREFIX));
+
+  if (cleaned.length !== flowers.length) {
+    persistFlowers(storeId, cleaned);
+  } else {
+    cachedStoreId = storeId;
+    cachedFlowers = cleaned;
+  }
+
+  if (window.localStorage.getItem(markerKey) !== null) {
+    window.localStorage.removeItem(markerKey);
+  }
+
+  return cleaned;
+};
 
 export const flowerService = {
   getFlowers: (): Flower[] => {
-    if (typeof window === 'undefined') return INITIAL_FLOWERS;
-    if (cachedFlowers) return cachedFlowers;
+    if (!canUseStorage()) return EMPTY_FLOWERS;
 
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (!stored) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_FLOWERS));
-      cachedFlowers = INITIAL_FLOWERS;
-      return INITIAL_FLOWERS;
-    }
-    cachedFlowers = JSON.parse(stored);
-    return cachedFlowers!;
+    const storeId = getActiveStoreIdForCurrentUser();
+    if (!storeId) return EMPTY_FLOWERS;
+    if (cachedFlowers && cachedStoreId === storeId) return cachedFlowers;
+
+    return loadFlowers(storeId);
   },
 
-  addFlower: (flower: Omit<Flower, 'id' | 'createdAt' | 'popularity'> & { popularity?: number }): Flower => {
+  addFlower: (
+    flower: Omit<Flower, 'id' | 'createdAt' | 'popularity'> & { popularity?: number },
+  ): Flower => {
+    const storeId = getActiveStoreIdForCurrentUser();
     const flowers = flowerService.getFlowers();
     const newFlower: Flower = {
       ...flower,
@@ -27,28 +68,37 @@ export const flowerService = {
       popularity: flower.popularity ?? 0,
       createdAt: new Date().toISOString(),
     };
-    const updated = [...flowers, newFlower];
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    cachedFlowers = updated;
+
+    if (storeId) {
+      persistFlowers(storeId, [...flowers, newFlower]);
+    }
+
     return newFlower;
   },
 
   updateFlower: (id: string, updates: Partial<Flower>): void => {
+    const storeId = getActiveStoreIdForCurrentUser();
     const flowers = flowerService.getFlowers();
     const updated = flowers.map((f) => (f.id === id ? { ...f, ...updates } : f));
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    cachedFlowers = updated;
+
+    if (storeId) {
+      persistFlowers(storeId, updated);
+    }
   },
 
   deleteFlower: (id: string): void => {
+    const storeId = getActiveStoreIdForCurrentUser();
     const flowers = flowerService.getFlowers();
     const updated = flowers.filter((f) => f.id !== id);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    cachedFlowers = updated;
+
+    if (storeId) {
+      persistFlowers(storeId, updated);
+    }
   },
 
   // Увеличиваем популярность при продаже/закупке
   incrementPopularity: (ids: string[]): void => {
+    const storeId = getActiveStoreIdForCurrentUser();
     const flowers = flowerService.getFlowers();
     const updated = flowers.map((flower) => {
       if (ids.includes(flower.id)) {
@@ -57,30 +107,40 @@ export const flowerService = {
           popularity: (flower.popularity || 0) + 1,
         };
       }
+
       return flower;
     });
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    cachedFlowers = updated;
+
+    if (storeId) {
+      persistFlowers(storeId, updated);
+    }
   },
 
   clearTypeFromFlowers: (typeId: string): void => {
+    const storeId = getActiveStoreIdForCurrentUser();
     const flowers = flowerService.getFlowers();
     const updated = flowers.map((f) => {
       if (f.typeId === typeId) {
         return { ...f, typeId: '' };
       }
+
       return f;
     });
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    cachedFlowers = updated;
+
+    if (storeId) {
+      persistFlowers(storeId, updated);
+    }
   },
 };
 
 export const subscribeToFlowers = (callback: () => void) => {
   window.addEventListener('storage', callback);
   window.addEventListener('flowers-updated', callback);
+  const unsubscribeStore = subscribeToStoreChange(callback);
+
   return () => {
     window.removeEventListener('storage', callback);
     window.removeEventListener('flowers-updated', callback);
+    unsubscribeStore();
   };
 };

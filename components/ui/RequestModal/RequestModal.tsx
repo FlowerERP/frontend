@@ -1,13 +1,18 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import Image from 'next/image';
-import { Search } from 'lucide-react';
 import { Flower, RequestItem } from '../../../lib/types';
-import { requestService } from '../../../lib/services/purchase-requests'; // Оставил, если нужен для очистки
+import { useFavorites } from '../../../lib/hooks/useFavorites';
+import { useDebouncedValue } from '../../../lib/hooks/useDebouncedValue';
+import { useIncrementalList } from '../../../lib/hooks/useIncrementalList';
+import { buildProductSuggestions, matchesProductSearch } from '../../../lib/utils/product-search';
 import { Counter } from '../Counter/Counter';
 import { NumberInput } from '../NumberInput/NumberInput';
 import { Modal } from '../Modal/Modal';
+import { FavoriteButton } from '../FavoriteButton/FavoriteButton';
+import { SearchInput } from '../SearchInput/SearchInput';
+import { ListFooter } from '../ListFooter/ListFooter';
 import styles from './RequestModal.module.css';
 
 interface RequestModalProps {
@@ -19,20 +24,30 @@ interface RequestModalProps {
 }
 
 export const RequestModal = ({ isOpen, onClose, flowers, initialRequest, onSave }: RequestModalProps) => {
+    const { favorites, toggleFavorite } = useFavorites();
     const [searchQuery, setSearchQuery] = useState('');
-    const [cart, setCart] = useState<RequestItem[]>([]);
-
-    useEffect(() => {
-        if (isOpen && initialRequest) {
-            setCart(initialRequest.items);
-        } else if (isOpen) {
-            setCart([]);
-        }
-    }, [isOpen, initialRequest]);
+    const debouncedSearchQuery = useDebouncedValue(searchQuery, 200);
+    const [cart, setCart] = useState<RequestItem[]>(() =>
+        (isOpen && initialRequest ? initialRequest.items : [])
+    );
 
     const filteredFlowers = useMemo(() => {
-        return flowers.filter((f) => f.name.toLowerCase().includes(searchQuery.toLowerCase()));
-    }, [flowers, searchQuery]);
+        return flowers.filter((flower) =>
+            matchesProductSearch(flower.name, debouncedSearchQuery),
+        );
+    }, [flowers, debouncedSearchQuery]);
+
+    const searchSuggestions = useMemo(() => {
+        return buildProductSuggestions(flowers, debouncedSearchQuery, {
+            limit: 8,
+            getHint: (flower) => `${flower.purchasePrice || 0} ₽`,
+        });
+    }, [flowers, debouncedSearchQuery]);
+
+    const flowerList = useIncrementalList(filteredFlowers, {
+        pageSize: 20,
+        resetKey: debouncedSearchQuery,
+    });
 
     // Считаем итоговую сумму на лету
     const totalAmount = useMemo(() => {
@@ -80,26 +95,16 @@ export const RequestModal = ({ isOpen, onClose, flowers, initialRequest, onSave 
 
                 {/* Левая колонка: Список товаров */}
                 <div className={styles['left-col']}>
-                    <div style={{
-                        display: 'flex', alignItems: 'center', gap: '8px',
-                        marginBottom: '8px', padding: '0 12px 12px 12px',
-                        borderBottom: '1px solid var(--border-color)'
-                    }}>
-                        <Search size={18} color="var(--text-muted)" />
-                        <input
-                            type="text"
-                            placeholder="Поиск товара..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            style={{
-                                border: 'none', background: 'transparent',
-                                outline: 'none', flex: 1,
-                                color: 'var(--text-main)', fontSize: '1rem'
-                            }}
-                        />
-                    </div>
+                    <SearchInput
+                        className={styles['request-search']}
+                        value={searchQuery}
+                        onChange={setSearchQuery}
+                        suggestions={searchSuggestions}
+                        placeholder="Поиск товара..."
+                        ariaLabel="Поиск товара"
+                    />
 
-                    {filteredFlowers.map(flower => {
+                    {flowerList.visibleItems.map(flower => {
                         const isSelected = cart.some(i => i.flowerId === flower.id);
                         return (
                             <div
@@ -118,13 +123,31 @@ export const RequestModal = ({ isOpen, onClose, flowers, initialRequest, onSave 
                                         unoptimized={flower.image.startsWith('data:')}
                                     />
                                 </div>
-                                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                                     <span style={{ fontSize: '1rem', fontWeight: 500 }}>{flower.name}</span>
                                     <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{flower.purchasePrice || 0} ₽ / шт.</span>
                                 </div>
+                                <FavoriteButton
+                                    size="sm"
+                                    isFavorite={favorites.includes(flower.id)}
+                                    onToggle={() => toggleFavorite(flower.id)}
+                                    className={styles['flower-list-item__favorite']}
+                                />
                             </div>
                         )
                     })}
+                    {filteredFlowers.length === 0 && (
+                        <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem', textAlign: 'center', padding: '20px 0' }}>
+                            Ничего не найдено
+                        </div>
+                    )}
+                    <ListFooter
+                        sentinelRef={flowerList.sentinelRef}
+                        hasMore={flowerList.hasMore}
+                        onShowMore={flowerList.loadMore}
+                        visibleCount={flowerList.visibleCount}
+                        total={flowerList.total}
+                    />
                 </div>
 
                 {/* Правая колонка: Корзина заявки */}

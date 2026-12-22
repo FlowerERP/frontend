@@ -22,11 +22,11 @@
 
 /* Темная тема */
 [data-theme="dark"] {
-  --color-bg-main: #0f0f0f;
-  --color-bg-surface: #1e1e1e;
+  --color-bg-main: #1c1c1c;
+  --color-bg-surface: #2d2d2d;
   --color-text-main: #ffffff;
-  --color-text-muted: #a0a0a0;
-  --color-border: #333333;
+  --color-text-muted: #b3b3b3;
+  --color-border: #3d3d3d;
   --color-primary: #ffffff;
   --color-primary-hover: #cccccc;
 }

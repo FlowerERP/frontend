@@ -11,12 +11,12 @@
 }
 
 .file-input-dropzone {
-  border: 2px dashed var(--border-color);
-  border-radius: var(--radius-md);
+  border: 1px dashed var(--border);
+  border-radius: calc(var(--radius) - 2px);
   padding: 24px;
   text-align: center;
   cursor: pointer;
-  background-color: var(--bg-main);
+  background-color: transparent;
   transition: border-color 0.2s, background-color 0.2s;
   position: relative;
   overflow: hidden;

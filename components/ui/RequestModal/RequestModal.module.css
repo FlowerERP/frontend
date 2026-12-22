@@ -14,6 +14,14 @@
     gap: 4px;
 }
 
+.request-search {
+    flex-shrink: 0;
+    margin-bottom: 8px;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+}
+
 .flower-list-item {
     display: flex;
     align-items: center;
@@ -27,6 +35,10 @@
 
 .flower-list-item:hover {
     background-color: var(--bg-main);
+}
+
+.flower-list-item__favorite {
+    margin-left: auto;
 }
 
 /* --- ПРАВАЯ КОЛОНКА (КОРЗИНА) --- */
@@ -114,4 +126,25 @@
 
 .btn-save:hover {
     opacity: 0.9;
+}
+
+@media (max-width: 640px) {
+    .modal-layout {
+        flex-direction: column;
+        height: auto;
+        gap: 16px;
+    }
+
+    .left-col {
+        max-height: 220px;
+        padding-right: 0;
+    }
+
+    .right-col {
+        width: 100%;
+        border-top: 1px solid var(--border-color);
+        border-left: none;
+        padding-top: 16px;
+        padding-left: 0;
+    }
 }

@@ -1,11 +1,16 @@
 import { Flower } from '../types';
 import { flowerService } from './flowers';
+import { buildStoreStorageKey, getActiveStoreIdForCurrentUser } from './store-scope';
+import { writeJson } from './storage';
 
 const listeners = new Set<() => void>();
-let cachedFlowers: Flower[] | null = null;
 
 // 👇 Создаем константу для сервера один раз
-const EMPTY_ARRAY: Flower[] = []; 
+const EMPTY_ARRAY: Flower[] = [];
+
+const notify = () => {
+  listeners.forEach((listener) => listener());
+};
 
 export const flowerStore = {
   subscribe: (listener: () => void) => {
@@ -13,42 +18,40 @@ export const flowerStore = {
     return () => listeners.delete(listener);
   },
   getSnapshot: (): Flower[] => {
-    if (!cachedFlowers) {
-      cachedFlowers = flowerService.getFlowers();
-    }
-    return cachedFlowers;
+    return flowerService.getFlowers();
   },
-  
+
   // 👇 Возвращаем закэшированный пустой массив
   getServerSnapshot: (): Flower[] => {
     return EMPTY_ARRAY;
   },
-  
+
   addFlower: (data: Omit<Flower, 'id' | 'createdAt' | 'popularity'>) => {
     flowerService.addFlower({ ...data, popularity: 0 });
-    cachedFlowers = flowerService.getFlowers();
-    listeners.forEach((l) => l());
+    notify();
   },
   deleteFlower: (id: string) => {
     flowerService.deleteFlower(id);
-    cachedFlowers = flowerService.getFlowers();
-    listeners.forEach((l) => l());
+    notify();
   },
   restock: (purchases: { id: string; amount: number }[]) => {
+    const storeId = getActiveStoreIdForCurrentUser();
+    if (!storeId) return;
+
     const flowers = flowerService.getFlowers();
     const updated = flowers.map((f) => {
       const purchase = purchases.find((p) => p.id === f.id);
       if (purchase) {
-        return { 
-          ...f, 
-          stock: f.stock + purchase.amount,
+        return {
+          ...f,
           popularity: f.popularity + 1,
         };
       }
+
       return f;
     });
-    localStorage.setItem('flower-shop-assortment', JSON.stringify(updated));
-    cachedFlowers = updated;
-    listeners.forEach((l) => l());
+
+    writeJson(buildStoreStorageKey('assortment', storeId), updated);
+    notify();
   },
 };

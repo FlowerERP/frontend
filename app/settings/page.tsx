@@ -1,12 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { Settings, Palette, Bell, Database, Leaf, Sun, Moon, Download, Trash2, Archive } from 'lucide-react';
+import { Settings, Palette, Bell, Database, Sun, Moon, Download, Trash2, Archive } from 'lucide-react';
 import { useTheme } from '../../providers/ThemeProvider';
 import { useToast } from '../../providers/ToastProvider';
 import { inventoryService } from '../../lib/services/inventory'; // Импорт сервиса остатков
 import { Switch } from '../../components/ui/Switch/Switch';
+import { Button } from '../../components/ui/button';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog/ConfirmDialog';
 import styles from './page.module.css';
+
+type PendingAction = 'clear-all-data' | 'clear-stock';
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
@@ -15,21 +19,37 @@ export default function SettingsPage() {
   const [notifyLowStock, setNotifyLowStock] = useState(true);
   const [notifySales, setNotifySales] = useState(false);
   const [autoPopularity, setAutoPopularity] = useState(true);
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
 
-  // Сброс всего (Ассортимент, История, Склад и т.д.)
-  const handleClearAllData = () => {
-    if (confirm('ВНИМАНИЕ! Это удалит весь ассортимент, историю и настройки. Вы уверены?')) {
-      localStorage.clear();
-      showToast('Все данные успешно сброшены', 'info');
-      setTimeout(() => window.location.reload(), 1000);
+  const performClearAllData = () => {
+    const keysToRemove: string[] = [];
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (key && key.startsWith('flower-shop:store:')) {
+        keysToRemove.push(key);
+      }
     }
+    keysToRemove.forEach((key) => localStorage.removeItem(key));
+    showToast('Данные магазинов успешно сброшены', 'info');
+    setTimeout(() => window.location.reload(), 1000);
   };
 
-  // Сброс только физического склада (Остатки в 0)
-  const handleClearStock = () => {
-    if (confirm('Обнулить остатки на складе? Ассортимент товаров и их цены останутся на месте.')) {
-      inventoryService.clearAllStock();
-      showToast('Склад успешно обнулен', 'success');
+  const performClearStock = () => {
+    inventoryService.clearAllStock();
+    showToast('Склад успешно обнулен', 'success');
+  };
+
+  const handleConfirmAction = () => {
+    const action = pendingAction;
+    setPendingAction(null);
+
+    if (action === 'clear-all-data') {
+      performClearAllData();
+      return;
+    }
+
+    if (action === 'clear-stock') {
+      performClearStock();
     }
   };
 
@@ -47,12 +67,6 @@ export default function SettingsPage() {
           </p>
           <div className={styles['theme-selector']}>
             <button
-                className={`${styles['theme-btn']} ${theme === 'default' ? styles['theme-btn--active'] : ''}`}
-                onClick={() => setTheme('default')}
-            >
-              <Leaf size={18} /> Зеленая (Основная)
-            </button>
-            <button
                 className={`${styles['theme-btn']} ${theme === 'light' ? styles['theme-btn--active'] : ''}`}
                 onClick={() => setTheme('light')}
             >
@@ -62,7 +76,7 @@ export default function SettingsPage() {
                 className={`${styles['theme-btn']} ${theme === 'dark' ? styles['theme-btn--active'] : ''}`}
                 onClick={() => setTheme('dark')}
             >
-              <Moon size={18} /> Темная
+              <Moon size={18} /> Тёмная
             </button>
           </div>
         </div>
@@ -104,33 +118,50 @@ export default function SettingsPage() {
               <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
                 Экспорт данных магазина для отчетности или резервного копирования.
               </p>
-              <button
-                  className={styles['btn-outline']}
+              <Button
+                  variant="outline"
                   onClick={() => showToast('Экспорт данных будет доступен после интеграции с бэкендом.', 'info')}
               >
                 <Download size={16} /> Экспортировать в CSV
-              </button>
+              </Button>
             </div>
 
             <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '16px' }}>
               <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
                 Обнуление остатков склада. Товары останутся в каталоге, но их количество станет 0. Это полезно для инвентаризации.
               </p>
-              <button className={styles['btn-outline']} onClick={handleClearStock}>
+              <Button variant="outline" onClick={() => setPendingAction('clear-stock')}>
                 <Archive size={16} /> Обнулить склад
-              </button>
+              </Button>
             </div>
 
             <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '16px' }}>
               <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
                 Полный сброс приложения. Удалит весь ассортимент, историю операций, букеты и настройки.
               </p>
-              <button className={styles['btn-danger']} onClick={handleClearAllData}>
+              <Button variant="destructive" onClick={() => setPendingAction('clear-all-data')}>
                 <Trash2 size={16} /> Сбросить все данные
-              </button>
+              </Button>
             </div>
           </div>
         </div>
+
+        <ConfirmDialog
+          isOpen={pendingAction !== null}
+          title={
+            pendingAction === 'clear-all-data'
+              ? 'Сбросить все данные?'
+              : 'Обнулить остатки на складе?'
+          }
+          description={
+            pendingAction === 'clear-all-data'
+              ? 'Будут удалены ассортимент, история операций, остатки и другие данные всех магазинов. Аккаунты сохранятся.'
+              : 'Количество всех товаров на складе станет 0. Ассортимент товаров и их цены останутся на месте.'
+          }
+          confirmLabel={pendingAction === 'clear-all-data' ? 'Сбросить данные' : 'Обнулить склад'}
+          onConfirm={handleConfirmAction}
+          onCancel={() => setPendingAction(null)}
+        />
       </div>
   );
 }

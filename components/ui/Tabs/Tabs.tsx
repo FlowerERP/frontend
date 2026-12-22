@@ -1,4 +1,4 @@
-import styles from './Tabs.module.css';
+import { Tabs as TabsRoot, TabsList, TabsTrigger } from "../tabs";
 
 interface Tab {
   id: string;
@@ -13,16 +13,14 @@ interface TabsProps {
 
 export const Tabs = ({ tabs, activeTab, onChange }: TabsProps) => {
   return (
-    <div className={styles.tabs}>
-      {tabs.map((tab) => (
-        <button
-          key={tab.id}
-          className={`${styles.tabs__btn} ${activeTab === tab.id ? styles['tabs__btn--active'] : ''}`}
-          onClick={() => onChange(tab.id)}
-        >
-          {tab.label}
-        </button>
-      ))}
-    </div>
+    <TabsRoot value={activeTab} onValueChange={onChange}>
+      <TabsList>
+        {tabs.map((tab) => (
+          <TabsTrigger key={tab.id} value={tab.id}>
+            {tab.label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </TabsRoot>
   );
 };

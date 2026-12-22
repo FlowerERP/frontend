@@ -4,8 +4,9 @@
   left: 0;
   bottom: 0;
   width: var(--sidebar-width);
-  background-color: var(--bg-surface);
-  border-right: 1px solid var(--border-color);
+  background-color: var(--sidebar);
+  color: var(--sidebar-foreground);
+  border-right: 1px solid var(--sidebar-border);
   display: flex;
   flex-direction: column;
   padding: 16px;
@@ -60,14 +61,14 @@
 }
 
 .sidebar__link:hover {
-  background-color: var(--bg-main);
-  color: var(--text-main);
+  background-color: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
 }
 
 .sidebar__link--active {
-  background-color: var(--primary);
-  color: var(--primary-text);
-  font-weight: 600;
+  background-color: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+  font-weight: 500;
 }
 
 .sidebar__footer {
@@ -87,8 +88,8 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background-color: var(--primary);
-  color: var(--primary-text);
+  background-color: var(--muted);
+  color: var(--foreground);
   display: flex;
   align-items: center;
   justify-content: center;

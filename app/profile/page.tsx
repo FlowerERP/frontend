@@ -1,25 +1,87 @@
 'use client';
 
-import { User, LogOut, Shield } from 'lucide-react';
-import { useUser } from '../../providers/UserProvider';
-import { MOCK_USER } from '../../lib/constants';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { LogOut, Shield } from 'lucide-react';
+import { AuthError, updateProfile } from '../../lib/services/auth';
+import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/Input/Input';
+import { useUser } from '../../providers/UserProvider';
+import { useToast } from '../../providers/ToastProvider';
 import styles from './page.module.css';
 
+const ROLE_LABELS = {
+  owner: 'Владелец',
+  florist: 'Флорист',
+} as const;
+
 export default function ProfilePage() {
-  const { role } = useUser();
+  const router = useRouter();
+  const { user, logout, refreshAuth } = useUser();
+  const { showToast } = useToast();
+  const [firstName, setFirstName] = useState(user?.firstName ?? '');
+  const [lastName, setLastName] = useState(user?.lastName ?? '');
+  const [email, setEmail] = useState(user?.email ?? '');
+  const [phone, setPhone] = useState(user?.phone ?? '');
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  if (!user) return null;
+
+  const displayName = `${firstName} ${lastName}`.trim() || `${user.firstName} ${user.lastName}`.trim();
+  const initial = firstName.trim().charAt(0).toUpperCase() || user.firstName.trim().charAt(0).toUpperCase() || '?';
+  const roleLabel = ROLE_LABELS[user.role];
+
+  const handleLogout = () => {
+    logout();
+    router.replace('/login');
+  };
+
+  const handleSave = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setErrors({});
+    setFormError(null);
+
+    const nextErrors: Record<string, string> = {};
+    if (!firstName.trim()) nextErrors.firstName = 'Укажите имя';
+    if (!lastName.trim()) nextErrors.lastName = 'Укажите фамилию';
+    if (!email.trim() && !phone.trim()) nextErrors.email = 'Укажите почту или телефон';
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const result = await updateProfile(user.id, { firstName, lastName, email, phone });
+      await refreshAuth();
+      setFirstName(result.user.firstName);
+      setLastName(result.user.lastName);
+      setEmail(result.user.email ?? '');
+      setPhone(result.user.phone ?? '');
+      showToast('Профиль обновлён', 'success');
+    } catch (error) {
+      if (error instanceof AuthError && error.field) {
+        setErrors({ [error.field]: error.message });
+      } else {
+        setFormError(error instanceof Error ? error.message : 'Не удалось сохранить профиль');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <div className={styles.avatar}>
-          {MOCK_USER.name[0]}
-        </div>
+        <div className={styles.avatar}>{initial}</div>
         <div className={styles['user-info']}>
-          <h1>{MOCK_USER.name}</h1>
+          <h1>{displayName}</h1>
           <p style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <Shield size={16} />
-            {role === 'owner' ? 'Владелец магазина' : 'Флорист'}
+            {user.role === 'owner' ? 'Владелец магазина' : 'Флорист'}
           </p>
         </div>
       </div>
@@ -27,22 +89,76 @@ export default function ProfilePage() {
       <div className={styles.content}>
         <div>
           <h2 className={styles['section-title']}>Личная информация</h2>
-          <div className={styles['form-grid']}>
-            <Input label="Имя" id="name" defaultValue={MOCK_USER.name} disabled />
-            <Input label="Роль" id="role" defaultValue={role === 'owner' ? 'Владелец' : 'Флорист'} disabled />
-            <Input label="Email" id="email" defaultValue="elena@flowershop.ru" disabled />
-            <Input label="Телефон" id="phone" defaultValue="+7 (999) 123-45-67" disabled />
-          </div>
-          <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '12px' }}>
-            * Редактирование профиля будет доступно после интеграции с бэкендом.
-          </p>
+          <form onSubmit={handleSave} noValidate>
+            {formError && (
+              <p className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {formError}
+              </p>
+            )}
+
+            <div className={styles['form-grid']}>
+              <div className="flex flex-col gap-1.5">
+                <Input
+                  label="Имя"
+                  id="name"
+                  value={firstName}
+                  onChange={(event) => setFirstName(event.target.value)}
+                />
+                {errors.firstName && <p className="text-xs text-destructive">{errors.firstName}</p>}
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Input
+                  label="Фамилия"
+                  id="lastName"
+                  value={lastName}
+                  onChange={(event) => setLastName(event.target.value)}
+                />
+                {errors.lastName && <p className="text-xs text-destructive">{errors.lastName}</p>}
+              </div>
+              <Input label="Роль" id="role" value={roleLabel} disabled readOnly />
+              <div className="flex flex-col gap-1.5">
+                <Input
+                  label="Почта"
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="owner@example.com"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+                {errors.email && <p className="text-xs text-destructive">{errors.email}</p>}
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Input
+                  label="Телефон"
+                  id="phone"
+                  type="tel"
+                  autoComplete="tel"
+                  placeholder="+7 999 123-45-67"
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                />
+                {errors.phone && <p className="text-xs text-destructive">{errors.phone}</p>}
+              </div>
+            </div>
+
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '12px' }}>
+              Для входа нужны хотя бы почта или телефон. После сохранения сессия будет обновлена.
+            </p>
+
+            <div className="mt-5 flex items-center gap-3">
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? 'Сохраняем...' : 'Сохранить изменения'}
+              </Button>
+            </div>
+          </form>
         </div>
 
         <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '24px' }}>
           <h2 className={styles['section-title']}>Безопасность</h2>
-          <button 
-            className={styles['btn-danger']} 
-            onClick={() => alert('Функция выхода будет доступна после интеграции с бэкендом.')}
+          <button
+            className={styles['btn-danger']}
+            onClick={handleLogout}
             style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
           >
             <LogOut size={18} /> Выйти из аккаунта

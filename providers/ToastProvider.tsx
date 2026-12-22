@@ -2,7 +2,6 @@
 
 import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
 import { Toast, ToastType } from '../components/ui/Toast/Toast';
-import styles from '../components/ui/Toast/Toast.module.css';
 
 interface ToastContextType {
     showToast: (message: string, type?: ToastType) => void;
@@ -36,7 +35,7 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
     return (
         <ToastContext.Provider value={{ showToast }}>
             {children}
-            <div className={styles['toast-container']}>
+            <div className="pointer-events-none fixed right-6 bottom-6 z-[100] flex flex-col gap-3">
                 {toasts.map((toast) => (
                     <Toast
                         key={toast.id}

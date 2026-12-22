@@ -1,30 +1,202 @@
 'use client';
 
-import { useState, useSyncExternalStore, useCallback } from 'react';
+import { memo, useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
-import { Package, Plus, CheckCircle2, XCircle, Edit2, Clock } from 'lucide-react';
-import { Flower as FlowerType } from '../../lib/types';
+import {
+  ArrowDown,
+  ArrowUp,
+  CheckCircle2,
+  Clock,
+  Edit2,
+  Package,
+  Plus,
+  Shuffle,
+  XCircle,
+} from 'lucide-react';
 import { flowerService, subscribeToFlowers } from '../../lib/services/flowers';
 import { inventoryService, subscribeToInventory } from '../../lib/services/inventory';
 import { historyService } from '../../lib/services/history';
-import { requestService, subscribeToRequest, RequestItem } from '../../lib/services/purchase-requests';
+import { requestService, subscribeToRequest } from '../../lib/services/purchase-requests';
+import { typeService, subscribeToTypes } from '../../lib/services/types';
+import { getStoreStorageKey } from '../../lib/services/store-scope';
+import { Flower, ProductType, PurchaseRequest, RequestItem } from '../../lib/types';
+import { useFavorites } from '../../lib/hooks/useFavorites';
+import { useDebouncedValue } from '../../lib/hooks/useDebouncedValue';
+import { useIncrementalList } from '../../lib/hooks/useIncrementalList';
+import { usePersistentViewMode } from '../../lib/hooks/usePersistentViewMode';
+import { matchesTypeFilter } from '../../lib/utils/product-filter';
+import { buildProductSuggestions, matchesProductSearch } from '../../lib/utils/product-search';
 import { useToast } from '../../providers/ToastProvider';
 import { RequestModal } from '../../components/ui/RequestModal/RequestModal';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog/ConfirmDialog';
+import { FavoriteButton } from '../../components/ui/FavoriteButton/FavoriteButton';
+import { SearchInput } from '../../components/ui/SearchInput/SearchInput';
+import { ViewToggle } from '../../components/ui/ViewToggle/ViewToggle';
+import { ListFooter } from '../../components/ui/ListFooter/ListFooter';
 import styles from '../assortment/page.module.css';
 
 // Стабильные ссылки для серверного рендеринга
-const EMPTY_ARRAY: any[] = [];
-const EMPTY_INVENTORY = {};
+const EMPTY_REQUESTS: PurchaseRequest[] = [];
+const EMPTY_FLOWERS: Flower[] = [];
+const EMPTY_INVENTORY: Record<string, number> = {};
+const EMPTY_TYPES: ProductType[] = [];
+const STOCK_PAGE_SIZE = 30;
+
+type StockSortMode = 'desc' | 'asc' | 'random';
+
+interface StockProductCardProps {
+  flower: Flower;
+  stock: number;
+  isFavorite: boolean;
+  onToggleFavorite: (id: string) => void;
+}
+
+const getStockStatus = (stock: number) => {
+  if (stock === 0) return { label: 'Нет в наличии', color: '#ef4444' };
+  if (stock < 10) return { label: 'Заканчивается', color: '#f59e0b' };
+
+  return { label: 'В наличии', color: 'var(--badge-positive-text)' };
+};
+
+const StockProductCard = memo(({
+  flower,
+  stock,
+  isFavorite,
+  onToggleFavorite,
+}: StockProductCardProps) => {
+  const status = getStockStatus(stock);
+
+  return (
+    <div className={styles['product-card']}>
+      <div className={styles['product-card__image']}>
+        <Image
+          src={flower.image}
+          alt={flower.name}
+          fill
+          sizes="(max-width: 768px) 50vw, 240px"
+          style={{ objectFit: 'cover' }}
+          unoptimized={flower.image.startsWith('data:')}
+        />
+        <FavoriteButton
+          isFavorite={isFavorite}
+          onToggle={() => onToggleFavorite(flower.id)}
+          className={styles['product-card__favorite']}
+        />
+      </div>
+      <div className={styles['product-card__body']}>
+        <div className={styles['product-card__name']}>{flower.name}</div>
+        <div className={styles['product-card__stock']}>{stock} шт.</div>
+        <div className={styles['product-card__status']} style={{ color: status.color }}>
+          {status.label}
+        </div>
+      </div>
+    </div>
+  );
+});
+StockProductCard.displayName = 'StockProductCard';
+
+const shuffleIds = (ids: string[]): string[] => {
+  const result = [...ids];
+
+  for (let index = result.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [result[index], result[swapIndex]] = [result[swapIndex], result[index]];
+  }
+
+  return result;
+};
 
 export default function StockPage() {
-    const flowers = useSyncExternalStore(subscribeToFlowers, () => flowerService.getFlowers(), () => EMPTY_ARRAY);
+    const flowers = useSyncExternalStore(subscribeToFlowers, () => flowerService.getFlowers(), () => EMPTY_FLOWERS);
     const inventory = useSyncExternalStore(subscribeToInventory, () => inventoryService.getInventory(), () => EMPTY_INVENTORY);
+    const types = useSyncExternalStore(subscribeToTypes, () => typeService.getTypes(), () => EMPTY_TYPES);
 
     const activeRequest = useSyncExternalStore(subscribeToRequest, () => requestService.getActiveRequest(), () => null);
-    const history = useSyncExternalStore(subscribeToRequest, () => requestService.getHistory(), () => EMPTY_ARRAY);
+    const history = useSyncExternalStore(subscribeToRequest, () => requestService.getHistory(), () => EMPTY_REQUESTS);
 
+    const { favorites, toggleFavorite } = useFavorites();
     const { showToast } = useToast();
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
+    const debouncedSearchQuery = useDebouncedValue(searchQuery, 200);
+    const [selectedTypeId, setSelectedTypeId] = useState('all');
+    const [sortMode, setSortMode] = useState<StockSortMode>('desc');
+    const [randomIds, setRandomIds] = useState<string[]>([]);
+    const [viewMode, setViewMode] = usePersistentViewMode(
+        getStoreStorageKey('stock-view'),
+        'list',
+    );
+
+    const baseFlowers = useMemo(() => {
+        return flowers.filter((flower) => matchesTypeFilter(flower, selectedTypeId, favorites));
+    }, [flowers, selectedTypeId, favorites]);
+
+    const filteredFlowers = useMemo(() => {
+        return baseFlowers.filter((flower) =>
+            matchesProductSearch(flower.name, debouncedSearchQuery),
+        );
+    }, [baseFlowers, debouncedSearchQuery]);
+
+    const searchSuggestions = useMemo(() => {
+        return buildProductSuggestions(baseFlowers, debouncedSearchQuery, {
+            limit: 8,
+            getHint: (flower) => `${inventory[flower.id] || 0} шт.`,
+        });
+    }, [baseFlowers, debouncedSearchQuery, inventory]);
+
+    const sortedFlowers = useMemo(() => {
+        if (sortMode === 'desc' || sortMode === 'asc') {
+            const direction = sortMode === 'desc' ? -1 : 1;
+
+            return [...filteredFlowers].sort((left, right) => {
+                const difference = (inventory[left.id] || 0) - (inventory[right.id] || 0);
+                if (difference !== 0) return difference * direction;
+
+                return left.name.localeCompare(right.name, 'ru');
+            });
+        }
+
+        const order = new Map(randomIds.map((id, index) => [id, index]));
+
+        return [...filteredFlowers].sort((left, right) => {
+            return (order.get(left.id) ?? Number.MAX_SAFE_INTEGER) -
+                (order.get(right.id) ?? Number.MAX_SAFE_INTEGER);
+        });
+    }, [filteredFlowers, sortMode, inventory, randomIds]);
+
+    const {
+        visibleItems,
+        hasMore,
+        loadMore,
+        sentinelRef,
+        total,
+        visibleCount,
+    } = useIncrementalList(sortedFlowers, {
+        pageSize: STOCK_PAGE_SIZE,
+        resetKey: `${debouncedSearchQuery}|${selectedTypeId}|${sortMode}`,
+    });
+
+    const sortConfig = sortMode === 'desc'
+        ? { label: 'по убыванию остатка', icon: ArrowDown }
+        : sortMode === 'asc'
+            ? { label: 'по возрастанию остатка', icon: ArrowUp }
+            : { label: 'случайный порядок', icon: Shuffle };
+    const SortIcon = sortConfig.icon;
+
+    const handleCycleSort = () => {
+        const nextMode: StockSortMode = sortMode === 'desc'
+            ? 'asc'
+            : sortMode === 'asc'
+                ? 'random'
+                : 'desc';
+
+        if (nextMode === 'random') {
+            setRandomIds(shuffleIds(flowers.map((flower) => flower.id)));
+        }
+
+        setSortMode(nextMode);
+    };
 
     // Сохранение заявки (создание или редактирование)
     const handleSaveRequest = (items: RequestItem[]) => {
@@ -46,13 +218,25 @@ export default function StockPage() {
 
         const totalItems = activeRequest.items.reduce((sum, item) => sum + item.quantity, 0);
 
-        // Пополняем остатки
-        activeRequest.items.forEach(item => {
-            inventoryService.updateStock(item.flowerId, item.quantity);
+        // Пополняем остатки одним сохранением
+        const stockDeltas: Record<string, number> = {};
+        activeRequest.items.forEach((item) => {
+            stockDeltas[item.flowerId] = (stockDeltas[item.flowerId] ?? 0) + item.quantity;
         });
+        inventoryService.updateStockBatch(stockDeltas);
 
         // Записываем в историю операций
-        historyService.addRecord('purchase', activeRequest.totalAmount, totalItems);
+        historyService.addRecord(
+            'purchase',
+            activeRequest.totalAmount,
+            totalItems,
+            activeRequest.items.map((item) => ({
+                id: item.flowerId,
+                name: item.name,
+                quantity: item.quantity,
+                price: item.customPrice,
+            }))
+        );
 
         // Завершаем заявку
         requestService.completeRequest();
@@ -66,11 +250,14 @@ export default function StockPage() {
 
     // Отмена заявки
     const handleCancelRequest = () => {
-        if (confirm('Вы уверены, что хотите отменить заявку? Она будет удалена без возможности восстановления.')) {
-            requestService.clearActiveRequest();
-            window.dispatchEvent(new Event('request-updated'));
-            showToast('Заявка отменена', 'info');
-        }
+        setIsCancelConfirmOpen(true);
+    };
+
+    const confirmCancelRequest = () => {
+        requestService.clearActiveRequest();
+        window.dispatchEvent(new Event('request-updated'));
+        showToast('Заявка отменена', 'info');
+        setIsCancelConfirmOpen(false);
     };
 
     return (
@@ -84,82 +271,184 @@ export default function StockPage() {
 
             {/* --- БЛОК АКТИВНОЙ ЗАЯВКИ --- */}
             {activeRequest && (
-                <div style={{ backgroundColor: 'var(--bg-surface)', border: '1px solid var(--primary)', borderRadius: 'var(--radius-lg)', padding: '20px', marginBottom: '24px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
-                        <div>
-                            <h2 style={{ fontSize: '1.1rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#f59e0b' }}></span>
+                <div className="mb-6 rounded-lg border border-primary bg-card p-4 sm:p-5">
+                    <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
+                        <div className="min-w-0">
+                            <h2 className="flex items-center gap-2 text-base font-semibold sm:text-lg">
+                                <span className="inline-block size-2 shrink-0 rounded-full bg-amber-500"></span>
                                 Активная заявка на закупку
                             </h2>
-                            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px', display: 'flex', gap: '16px' }}>
+                            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground sm:text-sm">
                                 <span>Создана: {new Date(activeRequest.createdAt).toLocaleString('ru-RU')}</span>
                                 <span>Завершена: —</span>
-                                <span style={{ fontWeight: 600 }}>Сумма: {activeRequest.totalAmount.toLocaleString('ru-RU')} ₽</span>
+                                <span className="font-semibold">Сумма: {activeRequest.totalAmount.toLocaleString('ru-RU')} ₽</span>
                             </div>
                         </div>
-                        <div style={{ display: 'flex', gap: '8px' }}>
-                            <button onClick={() => setIsModalOpen(true)} style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '6px 12px', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', fontSize: '0.85rem' }}>
+                        <div className="flex flex-wrap gap-2">
+                            <button onClick={() => setIsModalOpen(true)} className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm">
                                 <Edit2 size={14} /> Редактировать
                             </button>
-                            <button onClick={handleCompleteRequest} style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '6px 12px', backgroundColor: 'var(--badge-positive-bg)', color: 'var(--badge-positive-text)', borderRadius: 'var(--radius-md)', fontSize: '0.85rem', fontWeight: 600 }}>
+                            <button onClick={handleCompleteRequest} className="inline-flex items-center gap-1 rounded-md bg-[var(--badge-positive-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--badge-positive-text)]">
                                 <CheckCircle2 size={14} /> Завершить
                             </button>
-                            <button onClick={handleCancelRequest} style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '6px 12px', backgroundColor: 'rgba(239,68,68,0.1)', color: '#ef4444', borderRadius: 'var(--radius-md)', fontSize: '0.85rem', fontWeight: 600 }}>
+                            <button onClick={handleCancelRequest} className="inline-flex items-center gap-1 rounded-md bg-red-500/10 px-3 py-1.5 text-sm font-semibold text-red-500">
                                 <XCircle size={14} /> Отменить
                             </button>
                         </div>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '8px' }}>
-                        {activeRequest.items.map((item: any) => (
-                            <div key={item.flowerId} style={{ display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: 'var(--bg-main)', padding: '4px 12px', borderRadius: '16px', fontSize: '0.85rem' }}>
-                                <span style={{ fontWeight: 500 }}>{item.name}</span>
-                                <span style={{ color: 'var(--text-muted)' }}>{item.quantity} шт. × {item.customPrice} ₽</span>
+                    <div className="flex gap-2 overflow-x-auto pb-2">
+                        {activeRequest.items.map((item) => (
+                            <div key={item.flowerId} className="flex shrink-0 items-center gap-2 rounded-full bg-muted px-3 py-1 text-sm">
+                                <span className="font-medium">{item.name}</span>
+                                <span className="text-muted-foreground">{item.quantity} шт. × {item.customPrice} ₽</span>
                             </div>
                         ))}
                     </div>
                 </div>
             )}
 
-            {/* --- ТАБЛИЦА ОСТАТКОВ --- */}
-            <div className={styles['table-container']}>
-                <table className={styles.table}>
-                    <thead>
-                    <tr>
-                        <th>Товар</th>
-                        <th>Остаток</th>
-                        <th>Статус</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    {flowers.map((flower) => {
-                        const stock = inventory[flower.id] || 0;
-                        return (
-                            <tr key={flower.id}>
-                                <td>
-                                    <div className={styles['flower-cell']}>
-                                        <div style={{ position: 'relative', width: 40, height: 40 }}>
-                                            <Image src={flower.image} alt={flower.name} fill sizes="40px" style={{ objectFit: 'cover', borderRadius: '8px' }} unoptimized={flower.image.startsWith('data:')} />
+            <div className={styles.toolbar}>
+                <div className={styles['toolbar__row']}>
+                    <SearchInput
+                        className={styles['toolbar__search']}
+                        value={searchQuery}
+                        onChange={setSearchQuery}
+                        suggestions={searchSuggestions}
+                        placeholder="Поиск товара по названию..."
+                        ariaLabel="Поиск по остаткам"
+                    />
+                    <ViewToggle value={viewMode} onChange={setViewMode} />
+                </div>
+                <div className={styles['category-tabs']} role="tablist" aria-label="Фильтр остатков по типу">
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={selectedTypeId === 'all'}
+                        className={`${styles['category-tab']} ${selectedTypeId === 'all' ? styles['category-tab--active'] : ''}`}
+                        onClick={() => setSelectedTypeId('all')}
+                    >
+                        Все
+                    </button>
+                    {types.map((type) => (
+                        <button
+                            key={type.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={selectedTypeId === type.id}
+                            className={`${styles['category-tab']} ${selectedTypeId === type.id ? styles['category-tab--active'] : ''}`}
+                            onClick={() => setSelectedTypeId(type.id)}
+                        >
+                            {type.name}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            {/* --- ТАБЛИЦА/КАРТОЧКИ ОСТАТКОВ --- */}
+            {viewMode === 'list' ? (
+                <div className={styles['table-container']}>
+                    <table className={styles.table}>
+                        <thead>
+                        <tr>
+                            <th>Товар</th>
+                            <th>
+                                <button
+                                    type="button"
+                                    className={styles['sort-button']}
+                                    onClick={handleCycleSort}
+                                    title={`Сортировка: ${sortConfig.label}. Нажмите для смены порядка`}
+                                    aria-label={`Сортировка по остатку: ${sortConfig.label}`}
+                                >
+                                    Остаток <SortIcon size={14} />
+                                </button>
+                            </th>
+                            <th>Статус</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {visibleItems.map((flower) => {
+                            const stock = inventory[flower.id] || 0;
+                            const status = getStockStatus(stock);
+
+                            return (
+                                <tr key={flower.id}>
+                                    <td>
+                                        <div className={styles['flower-cell']}>
+                                            <div style={{ position: 'relative', width: 36, height: 36, flexShrink: 0 }}>
+                                                <Image src={flower.image} alt={flower.name} fill sizes="36px" style={{ objectFit: 'cover', borderRadius: '8px' }} unoptimized={flower.image.startsWith('data:')} />
+                                            </div>
+                                            <div className={styles['flower-cell__body']}>
+                                                <div className={styles['flower-name']}>{flower.name}</div>
+                                                <FavoriteButton
+                                                    size="sm"
+                                                    isFavorite={favorites.includes(flower.id)}
+                                                    onToggle={() => toggleFavorite(flower.id)}
+                                                />
+                                            </div>
                                         </div>
-                                        <div className={styles['flower-name']}>{flower.name}</div>
-                                    </div>
-                                </td>
-                                <td style={{ fontWeight: 600 }}>{stock} шт.</td>
-                                <td>
-                                    {stock === 0 ? (
-                                        <span style={{ color: '#ef4444', fontSize: '0.85rem' }}>Нет в наличии</span>
-                                    ) : stock < 10 ? (
-                                        <span style={{ color: '#f59e0b', fontSize: '0.85rem' }}>Заканчивается</span>
-                                    ) : (
-                                        <span style={{ color: 'var(--badge-positive-text)', fontSize: '0.85rem' }}>В наличии</span>
-                                    )}
+                                    </td>
+                                    <td style={{ fontWeight: 600 }}>{stock} шт.</td>
+                                    <td>
+                                        <span style={{ color: status.color, fontSize: '0.85rem' }}>
+                                            {status.label}
+                                        </span>
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                        {sortedFlowers.length === 0 && (
+                            <tr>
+                                <td colSpan={3} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
+                                    {flowers.length === 0
+                                        ? 'В ассортименте пока нет товаров'
+                                        : 'Ничего не найдено. Измените поиск или тип'}
                                 </td>
                             </tr>
-                        );
-                    })}
-                    </tbody>
-                </table>
-            </div>
+                        )}
+                        {hasMore && (
+                            <tr>
+                                <td colSpan={3}>
+                                    <ListFooter
+                                        sentinelRef={sentinelRef}
+                                        hasMore={hasMore}
+                                        onShowMore={loadMore}
+                                        visibleCount={visibleCount}
+                                        total={total}
+                                    />
+                                </td>
+                            </tr>
+                        )}
+                        </tbody>
+                    </table>
+                </div>
+            ) : (
+                <div className={styles['product-cards']}>
+                    {visibleItems.map((flower) => (
+                        <StockProductCard
+                            key={flower.id}
+                            flower={flower}
+                            stock={inventory[flower.id] || 0}
+                            isFavorite={favorites.includes(flower.id)}
+                            onToggleFavorite={toggleFavorite}
+                        />
+                    ))}
+                    {sortedFlowers.length === 0 && (
+                        <div className={styles['empty-results']}>
+                            {flowers.length === 0
+                                ? 'В ассортименте пока нет товаров'
+                                : 'Ничего не найдено. Измените поиск или тип'}
+                        </div>
+                    )}
+                    <ListFooter
+                        sentinelRef={sentinelRef}
+                        hasMore={hasMore}
+                        onShowMore={loadMore}
+                        visibleCount={visibleCount}
+                        total={total}
+                    />
+                </div>
+            )}
 
             {/* --- ИСТОРИЯ ЗАЯВОК --- */}
             {history.length > 0 && (
@@ -178,7 +467,7 @@ export default function StockPage() {
                             </tr>
                             </thead>
                             <tbody>
-                            {history.map((req: any) => (
+                            {history.map((req) => (
                                 <tr key={req.id}>
                                     <td>{new Date(req.createdAt).toLocaleString('ru-RU')}</td>
                                     <td>{req.completedAt ? new Date(req.completedAt).toLocaleString('ru-RU') : '—'}</td>
@@ -194,11 +483,22 @@ export default function StockPage() {
 
             {/* Модалка заявки */}
             <RequestModal
+                key={isModalOpen ? (activeRequest?.id ?? 'new') : 'closed'}
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 flowers={flowers}
                 initialRequest={activeRequest}
-                onSave={handleSaveRequest} // <--- Передаем функцию сохранения
+                onSave={handleSaveRequest}
+            />
+
+            <ConfirmDialog
+                isOpen={isCancelConfirmOpen}
+                title="Отменить заявку?"
+                description="Заявка на закупку будет удалена без возможности восстановления."
+                confirmLabel="Отменить заявку"
+                cancelLabel="Оставить"
+                onConfirm={confirmCancelRequest}
+                onCancel={() => setIsCancelConfirmOpen(false)}
             />
         </div>
     );

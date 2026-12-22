@@ -2,53 +2,74 @@
 
 import { useState, useEffect } from 'react';
 import { Flower } from '../types';
+import { useIsHydrated } from './useIsHydrated';
 
 export interface CartItem {
-    flower: Flower;
-    quantity: number;
-    customPrice: number;
+  flower: Flower;
+  quantity: number;
+  customPrice: number;
 }
 
+interface StoredCartItem {
+  flowerId: string;
+  quantity: number;
+  customPrice: number;
+}
+
+const parseStoredCart = (raw: string): StoredCartItem[] => {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed.filter(
+      (item): item is StoredCartItem =>
+        typeof item === 'object' &&
+        item !== null &&
+        typeof (item as StoredCartItem).flowerId === 'string' &&
+        typeof (item as StoredCartItem).quantity === 'number' &&
+        typeof (item as StoredCartItem).customPrice === 'number',
+    );
+  } catch (error) {
+    console.error('Failed to parse cart from storage', error);
+    return [];
+  }
+};
+
+const restoreCart = (storageKey: string, allFlowers: Flower[]): CartItem[] => {
+  const saved = window.localStorage.getItem(storageKey);
+  if (!saved) return [];
+
+  return parseStoredCart(saved)
+    .map((item) => {
+      const flower = allFlowers.find((candidate) => candidate.id === item.flowerId);
+      if (!flower) return null;
+
+      return { flower, quantity: item.quantity, customPrice: item.customPrice };
+    })
+    .filter((item): item is CartItem => item !== null);
+};
+
 export const usePersistentCart = (storageKey: string, allFlowers: Flower[]) => {
-    const [cart, setCart] = useState<CartItem[]>([]);
-    const [isHydrated, setIsHydrated] = useState(false);
+  const isHydrated = useIsHydrated();
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
 
-    // 1. Загрузка из localStorage при монтировании
-    useEffect(() => {
-        const saved = localStorage.getItem(storageKey);
-        if (saved) {
-            try {
-                const parsed = JSON.parse(saved);
-                // Восстанавливаем ссылки на актуальные цветы
-                const restoredCart = parsed
-                    .map((item: any) => {
-                        const flower = allFlowers.find((f) => f.id === item.flowerId);
-                        if (flower) {
-                            return { flower, quantity: item.quantity, customPrice: item.customPrice };
-                        }
-                        return null;
-                    })
-                    .filter(Boolean) as CartItem[];
+  if (isHydrated && loadedKey !== storageKey) {
+    const restored = restoreCart(storageKey, allFlowers);
+    setLoadedKey(storageKey);
+    setCart(restored);
+  }
 
-                setCart(restoredCart);
-            } catch (e) {
-                console.error('Failed to parse cart from storage', e);
-            }
-        }
-        setIsHydrated(true);
-    }, [storageKey, allFlowers]); // Зависимость от allFlowers нужна, чтобы при загрузке цветов найти их
+  useEffect(() => {
+    if (!isHydrated || loadedKey !== storageKey) return;
 
-    // 2. Сохранение в localStorage при изменении корзины
-    useEffect(() => {
-        if (isHydrated) {
-            const toSave = cart.map((item) => ({
-                flowerId: item.flower.id,
-                quantity: item.quantity,
-                customPrice: item.customPrice,
-            }));
-            localStorage.setItem(storageKey, JSON.stringify(toSave));
-        }
-    }, [cart, storageKey, isHydrated]);
+    const toSave = cart.map((item) => ({
+      flowerId: item.flower.id,
+      quantity: item.quantity,
+      customPrice: item.customPrice,
+    }));
+    window.localStorage.setItem(storageKey, JSON.stringify(toSave));
+  }, [cart, storageKey, isHydrated, loadedKey]);
 
-    return { cart, setCart, isHydrated };
+  return { cart, setCart, isHydrated };
 };

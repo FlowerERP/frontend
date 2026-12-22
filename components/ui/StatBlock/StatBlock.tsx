@@ -1,22 +1,27 @@
-import styles from './StatBlock.module.css';
+import { Card, CardContent, CardHeader, CardTitle } from '../card';
+import { cn } from '@/lib/utils';
 
 interface StatBlockProps {
   title: string;
   value: string | number;
-  trend?: number; // Процент изменения (например, +12.5)
+  trend?: number;
   isPositive?: boolean;
 }
 
 export const StatBlock = ({ title, value, trend, isPositive }: StatBlockProps) => {
   return (
-    <div className={styles.block}>
-      <div className={styles.block__title}>{title}</div>
-      <div className={styles.block__value}>{value}</div>
-      {trend !== undefined && (
-        <div className={`${styles.block__trend} ${isPositive ? styles['block__trend--positive'] : styles['block__trend--negative']}`}>
-          {isPositive ? '↗' : '↘'} {trend}%
-        </div>
-      )}
-    </div>
+    <Card className="gap-2 py-5">
+      <CardHeader className="gap-0">
+        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-2">
+        <div className="text-2xl font-semibold tracking-tight">{value}</div>
+        {trend !== undefined && (
+          <div className={cn('text-sm font-semibold', isPositive ? 'text-emerald-500' : 'text-destructive')}>
+            {isPositive ? '↗' : '↘'} {trend}%
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 };

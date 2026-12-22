@@ -2,6 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
+  min-width: 0;
 }
 
 .header {
@@ -13,7 +14,7 @@
 }
 
 .title {
-  font-size: 1.5rem;
+  font-size: clamp(1.25rem, 4vw, 1.5rem);
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -22,9 +23,10 @@
 
 .period-selector {
   display: flex;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+  max-width: 100%;
+  flex-wrap: wrap;
+  background-color: var(--muted);
+  border-radius: var(--radius);
   padding: 4px;
 }
 
@@ -39,10 +41,16 @@
   cursor: pointer;
 }
 
+.period-btn:hover:not(.period-btn--active) {
+  background-color: color-mix(in oklab, var(--primary) 10%, transparent);
+  color: var(--foreground);
+}
+
 .period-btn--active {
-  background-color: var(--primary);
-  color: var(--primary-text);
+  background-color: var(--background);
+  color: var(--foreground);
   font-weight: 500;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.06);
 }
 
 .stats-grid {
@@ -54,7 +62,8 @@
 .chart-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -75,10 +84,275 @@
   min-width: 0; /* Важно для Recharts в grid-контейнере */
 }
 
+/* У shadcn-chart ось категорий узкая (60px), подписи переносятся в две строки */
+.chart-body--bars {
+  height: 400px;
+}
+
+.section-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.section-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 16px;
+  height: 36px;
+  border-radius: 18px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.section-tab:hover:not(.section-tab--active) {
+  background-color: var(--bg-main);
+  border-color: var(--primary);
+  color: var(--text-main);
+}
+
+.section-tab--active {
+  background-color: var(--primary);
+  color: var(--primary-text);
+  border-color: var(--primary);
+}
+
+.section-tab--active:hover {
+  color: var(--primary-text);
+}
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-muted);
+}
+
+.holiday-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 24px;
+}
+
+.holiday-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.holiday-period {
+  padding: 4px 10px;
+  border-radius: 12px;
+  background-color: var(--bg-main);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.holiday-years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.holiday-year {
+  padding: 4px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-main);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.holiday-year:hover:not(.holiday-year--active) {
+  border-color: var(--primary);
+  color: var(--text-main);
+}
+
+.holiday-year--active {
+  background-color: var(--primary);
+  color: var(--primary-text);
+  border-color: var(--primary);
+}
+
+.holiday-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 12px;
+}
+
+.holiday-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.holiday-chart__caption {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.holiday-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background-color: var(--bg-main);
+  min-width: 0;
+}
+
+.holiday-metric__label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.holiday-metric__value {
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.holiday-metric__delta {
+  font-size: 0.7rem;
+  line-height: 1.3;
+}
+
+.holiday-metric__delta--positive {
+  color: var(--badge-positive-text);
+}
+
+.holiday-metric__delta--negative {
+  color: #ef4444;
+}
+
+.holiday-metric__delta--neutral {
+  color: var(--text-muted);
+}
+
+.stores-hint {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.store-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.store-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.store-card--active {
+  border-color: var(--primary);
+}
+
+.store-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.store-card__name {
+  font-size: 1rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.store-card__badge {
+  flex-shrink: 0;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background-color: var(--primary);
+  color: var(--primary-text);
+}
+
+.store-card__address {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.store-card__metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.store-card__metric {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.875rem;
+}
+
+.store-card__metric dt {
+  color: var(--text-muted);
+}
+
+.store-card__metric dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.store-card__value--negative {
+  color: #ef4444;
+}
+
 /* --- АДАПТИВ --- */
 @media (max-width: 1024px) {
   .stats-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  .charts-grid {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -87,16 +361,33 @@
     grid-template-columns: 1fr;
   }
 
+  .section-tab {
+    padding: 0 12px;
+    font-size: 0.8rem;
+  }
+
   .header {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .period-btn {
+    padding: 6px 10px;
   }
 
   .chart-card {
     padding: 16px;
   }
 
+  .chart-title {
+    font-size: 1rem;
+  }
+
   .chart-body {
     height: 250px;
+  }
+
+  .chart-body--bars {
+    height: 400px;
   }
 }

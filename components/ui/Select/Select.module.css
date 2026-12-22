@@ -33,3 +33,9 @@
   outline: none;
   border-color: var(--primary);
 }
+
+.select-field:disabled {
+  cursor: not-allowed;
+  color: var(--text-muted);
+  background-image: none;
+}

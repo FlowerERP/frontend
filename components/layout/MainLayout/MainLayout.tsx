@@ -1,15 +1,7 @@
-import { Sidebar } from '../Sidebar/Sidebar';
-import { Header } from '../Header/Header';
-import styles from './MainLayout.module.css';
+'use client';
+
+import { AuthGate } from '../AuthGate/AuthGate';
 
 export const MainLayout = ({ children }: { children: React.ReactNode }) => {
-  return (
-    <div className={styles.layout}>
-      <Sidebar />
-      <Header />
-      <main className={styles.layout__content}>
-        {children}
-      </main>
-    </div>
-  );
+  return <AuthGate>{children}</AuthGate>;
 };

@@ -1,38 +1,60 @@
-const STORAGE_KEY = 'flower-shop-favorite-types';
+import { buildStoreStorageKey, getActiveStoreIdForCurrentUser, subscribeToStoreChange } from './store-scope';
+import { canUseStorage, readJson, writeJson } from './storage';
+
+const STORAGE_NAME = 'favorite-products';
+const EMPTY_FAVORITES: string[] = [];
+
+let cachedStoreId: string | null = null;
 let cachedFavorites: string[] | null = null;
 
 export const favoritesService = {
-    getFavorites: (): string[] => {
-        if (typeof window === 'undefined') return [];
-        if (cachedFavorites) return cachedFavorites;
+  getFavorites: (): string[] => {
+    if (!canUseStorage()) return EMPTY_FAVORITES;
 
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (!stored) {
-            cachedFavorites = [];
-            return cachedFavorites;
-        }
-        cachedFavorites = JSON.parse(stored);
-        return cachedFavorites!;
-    },
+    const storeId = getActiveStoreIdForCurrentUser();
+    if (!storeId) return EMPTY_FAVORITES;
+    if (cachedFavorites && cachedStoreId === storeId) return cachedFavorites;
 
-    toggleFavorite: (typeId: string): void => {
-        const favorites = favoritesService.getFavorites();
-        let updated;
-        if (favorites.includes(typeId)) {
-            updated = favorites.filter((id) => id !== typeId);
-        } else {
-            updated = [...favorites, typeId];
-        }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-        cachedFavorites = updated;
+    const key = buildStoreStorageKey(STORAGE_NAME, storeId);
+    const stored = window.localStorage.getItem(key);
+    if (!stored) {
+      cachedStoreId = storeId;
+      cachedFavorites = EMPTY_FAVORITES;
+      return cachedFavorites;
     }
+
+    const parsed = readJson<string[]>(key, []);
+    cachedStoreId = storeId;
+    cachedFavorites = Array.isArray(parsed) ? parsed : EMPTY_FAVORITES;
+
+    return cachedFavorites;
+  },
+
+  toggleFavorite: (productId: string): string[] => {
+    const storeId = getActiveStoreIdForCurrentUser();
+    if (!storeId) return favoritesService.getFavorites();
+
+    const favorites = favoritesService.getFavorites();
+    const updated = favorites.includes(productId)
+      ? favorites.filter((id) => id !== productId)
+      : [...favorites, productId];
+
+    writeJson(buildStoreStorageKey(STORAGE_NAME, storeId), updated);
+    cachedStoreId = storeId;
+    cachedFavorites = updated;
+
+    return updated;
+  },
 };
 
 export const subscribeToFavorites = (callback: () => void) => {
-    window.addEventListener('storage', callback);
-    window.addEventListener('favorites-updated', callback);
-    return () => {
-        window.removeEventListener('storage', callback);
-        window.removeEventListener('favorites-updated', callback);
-    };
+  window.addEventListener('storage', callback);
+  window.addEventListener('favorites-updated', callback);
+  const unsubscribeStore = subscribeToStoreChange(callback);
+
+  return () => {
+    window.removeEventListener('storage', callback);
+    window.removeEventListener('favorites-updated', callback);
+    unsubscribeStore();
+  };
 };

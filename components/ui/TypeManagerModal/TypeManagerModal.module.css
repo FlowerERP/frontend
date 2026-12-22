@@ -1,54 +1,75 @@
 .list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-top: 16px;
-    max-height: 300px;
-    overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+  max-height: 320px;
+  overflow-y: auto;
 }
 
 .item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 12px;
-    background-color: var(--bg-main);
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 2px);
+  background-color: transparent;
+}
+
+.item:hover {
+  background-color: var(--muted);
 }
 
 .input {
-    flex: 1;
-    background: transparent;
-    border: none;
-    color: var(--text-main);
-    font-size: 0.9rem;
-    outline: none;
-    padding: 4px 0;
+  flex: 1;
+  height: 32px;
+  border: 1px solid var(--input);
+  border-radius: calc(var(--radius) - 4px);
+  background: transparent;
+  color: var(--foreground);
+  font-size: 0.875rem;
+  outline: none;
+  padding: 0 8px;
 }
 
 .input:focus {
-    border-bottom: 1px solid var(--primary);
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
 }
 
 .actions {
-    display: flex;
-    gap: 8px;
+  display: flex;
+  gap: 4px;
 }
 
 .btn-icon {
-    color: var(--text-muted);
-    padding: 4px;
-    border-radius: 4px;
-    transition: color 0.2s, background-color 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: calc(var(--radius) - 4px);
+  color: var(--muted-foreground);
 }
 
 .btn-icon:hover {
-    color: var(--text-main);
-    background-color: var(--bg-surface);
+  background-color: var(--accent);
+  color: var(--foreground);
 }
 
 .btn-icon--danger:hover {
-    color: #ef4444;
-    background-color: rgba(239, 68, 68, 0.1);
+  background-color: color-mix(in oklch, var(--destructive) 12%, transparent);
+  color: var(--destructive);
+}
+
+.system-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  white-space: nowrap;
 }

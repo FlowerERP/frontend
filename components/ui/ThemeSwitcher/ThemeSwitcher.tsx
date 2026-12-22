@@ -1,33 +1,38 @@
 'use client';
 
-import { Leaf, Sun, Moon } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import { useTheme } from '../../../providers/ThemeProvider';
-import styles from './ThemeSwitcher.module.css';
+import { Button } from '../button';
 
-// Заменили эмодзи на компоненты иконок
 const THEMES = [
-  { id: 'default', icon: Leaf, title: 'Основная (Зеленая)' },
   { id: 'light', icon: Sun, title: 'Светлая' },
-  { id: 'dark', icon: Moon, title: 'Темная' },
+  { id: 'dark', icon: Moon, title: 'Тёмная' },
 ] as const;
 
 export const ThemeSwitcher = () => {
   const { theme, setTheme } = useTheme();
 
   return (
-    <div className={styles.switcher}>
-      {THEMES.map((t) => {
-        const Icon = t.icon;
+    <div className="inline-flex shrink-0 items-center rounded-lg bg-muted p-0.5">
+      {THEMES.map((item) => {
+        const Icon = item.icon;
+        const isActive = theme === item.id;
+
         return (
-          <button
-            key={t.id}
-            className={`${styles.switcher__btn} ${theme === t.id ? styles['switcher__btn--active'] : ''}`}
-            onClick={() => setTheme(t.id)}
-            title={t.title}
+          <Button
+            key={item.id}
+            type="button"
+            variant="ghost"
+            size="icon"
+            title={item.title}
+            aria-label={item.title}
+            aria-pressed={isActive}
             tabIndex={-1}
+            className={isActive ? 'bg-background text-foreground shadow-sm hover:bg-background' : 'text-muted-foreground'}
+            onClick={() => setTheme(item.id)}
           >
-            <Icon size={18} />
-          </button>
+            <Icon />
+          </Button>
         );
       })}
     </div>

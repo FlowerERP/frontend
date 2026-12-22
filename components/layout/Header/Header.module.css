@@ -5,8 +5,9 @@
   left: var(--sidebar-width);
   width: calc(100% - var(--sidebar-width)); /* Жестко задаем ширину */
   height: var(--header-height);
-  background-color: var(--bg-surface);
-  border-bottom: 1px solid var(--border-color);
+  background-color: color-mix(in oklch, var(--background) 80%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;

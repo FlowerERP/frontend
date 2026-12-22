@@ -1,56 +1,112 @@
 import { ProductType } from '../types';
+import {
+  BOUQUET_TYPE_ID,
+  DEFAULT_PRODUCT_TYPES,
+  FAVORITES_TYPE_ID,
+  isFavoritesTypeId,
+  isSystemTypeId,
+} from '../default-catalog';
+import { buildStoreStorageKey, getActiveStoreIdForCurrentUser, subscribeToStoreChange } from './store-scope';
+import { canUseStorage, readJson, writeJson } from './storage';
 
-const STORAGE_KEY = 'flower-shop-types';
+const STORAGE_NAME = 'types';
+
+export { BOUQUET_TYPE_ID, FAVORITES_TYPE_ID, isFavoritesTypeId, isSystemTypeId };
+
+export const isBouquetType = (type: { id: string; name: string }) => {
+  const name = type.name.trim().toLowerCase();
+
+  return type.id === BOUQUET_TYPE_ID || name === 'букет' || name === 'букеты';
+};
+
+let cachedStoreId: string | null = null;
 let cachedTypes: ProductType[] | null = null;
 
-const INITIAL_TYPES: ProductType[] = [];
+const normalizeTypes = (types: ProductType[]): ProductType[] => {
+  const customTypes = types
+    .filter((type) => !isSystemTypeId(type.id))
+    .map((type) => ({ id: type.id, name: type.name }));
+
+  return [...DEFAULT_PRODUCT_TYPES, ...customTypes];
+};
+
+const persistTypes = (storeId: string, types: ProductType[]): ProductType[] => {
+  const updated = normalizeTypes(types);
+  writeJson(buildStoreStorageKey(STORAGE_NAME, storeId), updated);
+  cachedStoreId = storeId;
+  cachedTypes = updated;
+
+  return updated;
+};
 
 export const typeService = {
   getTypes: (): ProductType[] => {
-    if (typeof window === 'undefined') return INITIAL_TYPES;
-    if (cachedTypes) return cachedTypes;
+    if (!canUseStorage()) return DEFAULT_PRODUCT_TYPES;
 
-    const stored = localStorage.getItem(STORAGE_KEY);
+    const storeId = getActiveStoreIdForCurrentUser();
+    if (!storeId) return DEFAULT_PRODUCT_TYPES;
+    if (cachedTypes && cachedStoreId === storeId) return cachedTypes;
+
+    const key = buildStoreStorageKey(STORAGE_NAME, storeId);
+    const stored = window.localStorage.getItem(key);
     if (!stored) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_TYPES));
-      cachedTypes = INITIAL_TYPES;
-      return INITIAL_TYPES;
+      return persistTypes(storeId, DEFAULT_PRODUCT_TYPES);
     }
-    cachedTypes = JSON.parse(stored);
-    return cachedTypes!;
+
+    const parsed = readJson<ProductType[]>(key, DEFAULT_PRODUCT_TYPES);
+
+    return persistTypes(storeId, Array.isArray(parsed) ? parsed : DEFAULT_PRODUCT_TYPES);
   },
 
   addType: (name: string): ProductType => {
+    const storeId = getActiveStoreIdForCurrentUser();
     const types = typeService.getTypes();
     const newType: ProductType = { id: crypto.randomUUID(), name };
-    const updated = [...types, newType];
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    cachedTypes = updated;
+
+    if (storeId) {
+      persistTypes(storeId, [...types, newType]);
+    }
+
     return newType;
   },
 
-  // Новый метод: обновление названия типа
   updateType: (id: string, newName: string): void => {
+    if (isSystemTypeId(id)) return;
+
+    const storeId = getActiveStoreIdForCurrentUser();
     const types = typeService.getTypes();
-    const updated = types.map((t) => (t.id === id ? { ...t, name: newName } : t));
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    cachedTypes = updated;
+
+    if (storeId) {
+      persistTypes(
+        storeId,
+        types.map((t) => (t.id === id ? { ...t, name: newName } : t)),
+      );
+    }
   },
 
-  // Новый метод: удаление типа
   deleteType: (id: string): void => {
+    if (isSystemTypeId(id)) return;
+
+    const storeId = getActiveStoreIdForCurrentUser();
     const types = typeService.getTypes();
-    const updated = types.filter((t) => t.id !== id);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    cachedTypes = updated;
-  }
+
+    if (storeId) {
+      persistTypes(
+        storeId,
+        types.filter((t) => t.id !== id),
+      );
+    }
+  },
 };
 
 export const subscribeToTypes = (callback: () => void) => {
   window.addEventListener('storage', callback);
   window.addEventListener('types-updated', callback);
+  const unsubscribeStore = subscribeToStoreChange(callback);
+
   return () => {
     window.removeEventListener('storage', callback);
     window.removeEventListener('types-updated', callback);
+    unsubscribeStore();
   };
 };
