@@ -1,4 +1,4 @@
-import { SessionUser, SocialProvider, User } from '../types';
+import { SessionUser, User } from '../types';
 import { getStoresForUser } from './stores';
 import { consumeInvite, getInviteState } from './invites';
 import { signToken, verifyToken } from './jwt';
@@ -120,7 +120,6 @@ const toSessionUser = (user: User): SessionUser => {
     role: user.role,
     ownerId: user.ownerId,
     storeIds: accessibleStoreIds,
-    provider: user.provider,
   };
 };
 
@@ -241,6 +240,9 @@ export const registerEmployee = async (input: {
     role: 'florist',
     ownerId: inviteState.invite.ownerId,
     storeIds: [],
+    ...(inviteState.invite.baseSalary !== undefined
+      ? { baseSalary: inviteState.invite.baseSalary }
+      : {}),
     createdAt: new Date().toISOString(),
     ...(identifier.type === 'email' ? { email: identifier.value } : { phone: identifier.value }),
   };
@@ -271,43 +273,6 @@ export const login = async (
   }
 
   return issueSession(user);
-};
-
-export const loginOrRegisterProviderUser = async (input: {
-  provider: SocialProvider;
-  providerId: string;
-  firstName: string;
-  lastName: string;
-  email?: string;
-}): Promise<{ user: SessionUser; token: string }> => {
-  const users = readUsers();
-  const existing = users.find(
-    (user) => user.provider === input.provider && user.providerId === input.providerId,
-  );
-
-  if (existing) {
-    return issueSession(existing);
-  }
-
-  const email = input.email?.trim().toLowerCase() || undefined;
-  if (email && findUserByIdentifier(users, { type: 'email', value: email })) {
-    throw new AuthError('Аккаунт с такой почтой уже существует');
-  }
-
-  const newUser: User = {
-    id: crypto.randomUUID(),
-    firstName: input.firstName,
-    lastName: input.lastName,
-    email,
-    role: 'owner',
-    provider: input.provider,
-    providerId: input.providerId,
-    createdAt: new Date().toISOString(),
-  };
-
-  writeUsers([...users, newUser]);
-
-  return issueSession(newUser);
 };
 
 export const verifySession = async (): Promise<SessionUser | null> => {

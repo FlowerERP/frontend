@@ -2,8 +2,6 @@ import { LucideIcon } from 'lucide-react';
 
 export type Role = 'owner' | 'florist';
 
-export type SocialProvider = 'vk' | 'max' | 'yandex';
-
 export interface NavItem {
   id: string;
   label: string;
@@ -120,8 +118,7 @@ export interface User {
   role: Role;
   ownerId?: string;
   storeIds?: string[];
-  provider?: SocialProvider;
-  providerId?: string;
+  baseSalary?: number;
   createdAt: string;
 }
 
@@ -134,7 +131,6 @@ export interface SessionUser {
   role: Role;
   ownerId?: string;
   storeIds: string[];
-  provider?: SocialProvider;
 }
 
 export interface JwtPayload {
@@ -167,6 +163,7 @@ export interface StoreInvite {
   status: StoredInviteStatus;
   createdAt: string;
   expiresAt: string;
+  baseSalary?: number;
   usedBy?: string;
   usedAt?: string;
 }

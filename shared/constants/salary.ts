@@ -1,0 +1,1 @@
+export const EMPLOYEE_SALES_BONUS_PERCENT = 5;

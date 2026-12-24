@@ -7,8 +7,6 @@ import { AuthLayout } from '../../components/auth/AuthLayout';
 import { Input } from '../../components/ui/Input/Input';
 import { Button } from '../../components/ui/button';
 import { AuthError, login } from '../../lib/services/auth';
-import { SOCIAL_PROVIDERS, signInWithProvider } from '../../lib/services/auth-providers';
-import { SocialProvider } from '../../lib/types';
 import { useUser } from '../../providers/UserProvider';
 import styles from '../../components/auth/AuthLayout.module.css';
 
@@ -27,10 +25,9 @@ function LoginForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [pendingProvider, setPendingProvider] = useState<SocialProvider | null>(null);
 
   const nextPath = resolveNextPath(searchParams.get('next'));
-  const isLoading = isSubmitting || pendingProvider !== null;
+  const isLoading = isSubmitting;
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -55,20 +52,6 @@ function LoginForm() {
       }
     } finally {
       setIsSubmitting(false);
-    }
-  };
-
-  const handleSocialLogin = async (providerId: SocialProvider) => {
-    setFormError(null);
-    setPendingProvider(providerId);
-    try {
-      await signInWithProvider(providerId);
-      await refreshAuth();
-      router.replace('/');
-    } catch (error) {
-      setFormError(error instanceof Error ? error.message : 'Не удалось войти через соцсеть');
-    } finally {
-      setPendingProvider(null);
     }
   };
 
@@ -107,23 +90,6 @@ function LoginForm() {
           {isSubmitting ? 'Входим...' : 'Войти'}
         </Button>
       </form>
-
-      <div className={styles.divider}>или войдите через</div>
-
-      <div className={styles.socialList}>
-        {SOCIAL_PROVIDERS.map((provider) => (
-          <Button
-            key={provider.id}
-            type="button"
-            variant="outline"
-            className={styles.socialButton}
-            disabled={isLoading}
-            onClick={() => handleSocialLogin(provider.id)}
-          >
-            {pendingProvider === provider.id ? 'Подключение...' : `Войти через ${provider.label}`}
-          </Button>
-        ))}
-      </div>
 
       <p className={styles.links}>
         Нет аккаунта?{' '}

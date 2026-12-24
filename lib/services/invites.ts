@@ -1,4 +1,5 @@
 import { InviteState, InviteStatus, StoreInvite } from '../types';
+import { normalizeBaseSalary } from '../utils/salary';
 import { canUseStorage, readJson, storageKey, writeJson } from './storage';
 
 const INVITES_KEY = storageKey('invites');
@@ -49,7 +50,7 @@ export const getInviteState = (token: string): InviteState => {
   return { invite, status: resolveInviteStatus(invite) };
 };
 
-export const createInvite = (ownerId: string): StoreInvite => {
+export const createInvite = (ownerId: string, baseSalary = 0): StoreInvite => {
   const createdAt = new Date();
   const invite: StoreInvite = {
     id: crypto.randomUUID(),
@@ -58,6 +59,7 @@ export const createInvite = (ownerId: string): StoreInvite => {
     status: 'active',
     createdAt: createdAt.toISOString(),
     expiresAt: new Date(createdAt.getTime() + INVITE_TTL_MS).toISOString(),
+    baseSalary: normalizeBaseSalary(baseSalary),
   };
 
   writeInvites([...readInvites(), invite]);

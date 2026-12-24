@@ -26,7 +26,8 @@ import { buildProductSuggestions, matchesProductSearch } from '../../lib/utils/p
 import { calculateSaleInventoryDeltas, calculateSaleTotals } from '../../lib/utils/sale-adjustments';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/utils/format';
 import { useToast } from '../../providers/ToastProvider';
-import { SALE_DISCOUNT_PERCENTS, SALE_QUICK_QUANTITIES } from '../../shared/constants/cart';
+import { SALE_DISCOUNT_PERCENTS } from '../../shared/constants/cart';
+import { getSaleQuickQuantities } from '../../lib/utils/sale-quick-quantities';
 import { applyDiscountPercent } from '../../lib/utils/discount';
 import { Counter } from '../../components/ui/Counter/Counter';
 import { Modal } from '../../components/ui/Modal/Modal';
@@ -137,7 +138,7 @@ const SalesProductCard = memo(({
             isList ? styles['flower-card__quick--list'] : ''
           }`}
         >
-          {SALE_QUICK_QUANTITIES.map((quantity) => (
+          {getSaleQuickQuantities(flower).map((quantity) => (
             <button
               key={quantity}
               type="button"

@@ -1,13 +1,22 @@
 'use client';
 
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Check, Copy, Link2, UserPlus, Users as UsersIcon } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/Input/Input';
+import { NumberInput } from '../ui/NumberInput/NumberInput';
 import { Modal } from '../ui/Modal/Modal';
 import { ConfirmDialog } from '../ui/ConfirmDialog/ConfirmDialog';
 import { getUsersSnapshot, subscribeToUsers } from '../../lib/services/auth';
-import { getEmployeesByOwner, setEmployeeStores } from '../../lib/services/employees';
+import {
+  getEmployeeMonthlySales,
+  getEmployeeMonthlyWorkedDays,
+  getEmployeesByOwner,
+  setEmployeeBaseSalary,
+  setEmployeeStores,
+} from '../../lib/services/employees';
+import { subscribeToHistory } from '../../lib/services/history';
+import { subscribeToShifts } from '../../lib/services/shifts';
 import {
   createInvite,
   getInvitesSnapshot,
@@ -16,9 +25,11 @@ import {
   subscribeToInvites,
 } from '../../lib/services/invites';
 import { InviteStatus, StoreInvite, User } from '../../lib/types';
-import { formatDateTime } from '../../lib/utils/format';
+import { formatDateTime, formatMoney } from '../../lib/utils/format';
+import { EMPLOYEE_SALES_BONUS_PERCENT } from '../../shared/constants/salary';
 import { useUser } from '../../providers/UserProvider';
 import { useToast } from '../../providers/ToastProvider';
+import { EmployeeSalary } from './EmployeeSalary';
 
 const EMPTY_USERS: User[] = [];
 const EMPTY_INVITES: StoreInvite[] = [];
@@ -84,7 +95,18 @@ export const EmployeesTab = () => {
   );
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [createdInvite, setCreatedInvite] = useState<CreatedInviteState | null>(null);
+  const [inviteBaseSalary, setInviteBaseSalary] = useState(0);
   const [pendingRevokeInviteId, setPendingRevokeInviteId] = useState<string | null>(null);
+  const [historyVersion, setHistoryVersion] = useState(0);
+  const [shiftsVersion, setShiftsVersion] = useState(0);
+
+  useEffect(() => {
+    return subscribeToHistory(() => setHistoryVersion((version) => version + 1));
+  }, []);
+
+  useEffect(() => {
+    return subscribeToShifts(() => setShiftsVersion((version) => version + 1));
+  }, []);
 
   const ownerId = user?.id ?? '';
   const employees = useMemo(() => {
@@ -92,6 +114,24 @@ export const EmployeesTab = () => {
 
     return ownerId ? getEmployeesByOwner(ownerId) : [];
   }, [ownerId, users]);
+  const monthlySalesByEmployee = useMemo(() => {
+    void historyVersion;
+
+    return employees.reduce<Record<string, number>>((acc, employee) => {
+      acc[employee.id] = getEmployeeMonthlySales(employee.id, stores);
+
+      return acc;
+    }, {});
+  }, [employees, stores, historyVersion]);
+  const workedDaysByEmployee = useMemo(() => {
+    void shiftsVersion;
+
+    return employees.reduce<Record<string, number>>((acc, employee) => {
+      acc[employee.id] = getEmployeeMonthlyWorkedDays(employee.id);
+
+      return acc;
+    }, {});
+  }, [employees, shiftsVersion]);
   const ownerInvites = useMemo(
     () =>
       invites
@@ -106,11 +146,26 @@ export const EmployeesTab = () => {
     return `${window.location.origin}/invite/${token}`;
   };
 
+  const handleOpenInviteModal = () => {
+    setCreatedInvite(null);
+    setInviteBaseSalary(0);
+    setIsModalOpen(true);
+  };
+
+  const handleCloseInviteModal = () => {
+    setIsModalOpen(false);
+    setCreatedInvite(null);
+    setInviteBaseSalary(0);
+  };
+
   const handleCreateInvite = () => {
-    const invite = createInvite(user.id);
+    const invite = createInvite(user.id, inviteBaseSalary);
     const link = buildInviteLink(invite.token);
     setCreatedInvite({ invite, link });
-    setIsModalOpen(true);
+  };
+
+  const handleBaseSalaryChange = (employee: User, value: number) => {
+    setEmployeeBaseSalary(employee.id, value);
   };
 
   const handleCopy = async (text: string) => {
@@ -153,7 +208,7 @@ export const EmployeesTab = () => {
             Приглашайте сотрудников и назначайте их на магазины.
           </p>
         </div>
-        <Button type="button" onClick={handleCreateInvite}>
+        <Button type="button" onClick={handleOpenInviteModal}>
           <UserPlus /> Добавить сотрудника
         </Button>
       </div>
@@ -215,6 +270,15 @@ export const EmployeesTab = () => {
                       })}
                     </div>
                   </div>
+
+                  <EmployeeSalary
+                    employeeId={employee.id}
+                    employeeName={displayName}
+                    baseSalary={employee.baseSalary ?? 0}
+                    workedDays={workedDaysByEmployee[employee.id] ?? 0}
+                    monthlySales={monthlySalesByEmployee[employee.id] ?? 0}
+                    onBaseSalaryChange={(value) => handleBaseSalaryChange(employee, value)}
+                  />
                 </li>
               );
             })}
@@ -255,7 +319,8 @@ export const EmployeesTab = () => {
                     </div>
                     <div className="mt-1 text-xs text-muted-foreground">
                       Создано: {formatDateTime(invite.createdAt)} · Действует до:{' '}
-                      {formatDateTime(invite.expiresAt)}
+                      {formatDateTime(invite.expiresAt)} · Оклад за день:{' '}
+                      {formatMoney(invite.baseSalary ?? 0)}
                     </div>
                   </div>
 
@@ -295,10 +360,10 @@ export const EmployeesTab = () => {
 
       <Modal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title="Приглашение сотрудника"
+        onClose={handleCloseInviteModal}
+        title={createdInvite ? 'Приглашение сотрудника' : 'Добавить сотрудника'}
       >
-        {createdInvite && (
+        {createdInvite ? (
           <div className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground">
               Отправьте эту ссылку сотруднику. Она действует 7 дней и привяжет его аккаунт к
@@ -313,24 +378,52 @@ export const EmployeesTab = () => {
               onFocus={(event) => event.target.select()}
             />
 
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Check className="size-4 text-emerald-600" />
-              Действует до {formatDateTime(createdInvite.invite.expiresAt)}
+            <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+              <span className="flex items-center gap-2">
+                <Check className="size-4 text-emerald-600" />
+                Действует до {formatDateTime(createdInvite.invite.expiresAt)}
+              </span>
+              <span>
+                Оклад за день: {formatMoney(createdInvite.invite.baseSalary ?? 0)} · Бонус с
+                продаж: {EMPLOYEE_SALES_BONUS_PERCENT}%
+              </span>
             </div>
 
             <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setIsModalOpen(false)}
-              >
+              <Button type="button" variant="outline" onClick={handleCloseInviteModal}>
                 Готово
               </Button>
-              <Button
-                type="button"
-                onClick={() => handleCopy(createdInvite.link)}
-              >
+              <Button type="button" onClick={() => handleCopy(createdInvite.link)}>
                 <Copy /> Скопировать ссылку
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4">
+            <p className="text-sm text-muted-foreground">
+              Укажите оклад сотрудника за один рабочий день. Дополнительно он получает{' '}
+              {EMPLOYEE_SALES_BONUS_PERCENT}% с каждой продажи за текущий месяц.
+            </p>
+
+            <div className="flex flex-col gap-2">
+              <label htmlFor="invite-base-salary" className="text-sm font-medium">
+                Оклад за день, ₽
+              </label>
+              <NumberInput
+                id="invite-base-salary"
+                value={inviteBaseSalary}
+                onChange={setInviteBaseSalary}
+                placeholder="0"
+                aria-label="Оклад за день"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={handleCloseInviteModal}>
+                Отмена
+              </Button>
+              <Button type="button" onClick={handleCreateInvite}>
+                <UserPlus /> Создать ссылку
               </Button>
             </div>
           </div>
