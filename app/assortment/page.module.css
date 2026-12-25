@@ -271,7 +271,8 @@
 
 .bouquet-form__main {
   overflow: auto;
-  padding-right: 4px;
+  /* Отступ не даёт overflow-контейнеру обрезать focus-ring инпутов. */
+  padding: 4px;
 }
 
 .bouquet-composition {

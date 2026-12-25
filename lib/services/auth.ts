@@ -409,6 +409,48 @@ export const updateProfile = async (
   return issueSession(updatedUser);
 };
 
+export interface PasswordChangeInput {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
+export const changePassword = async (
+  userId: string,
+  input: PasswordChangeInput,
+): Promise<void> => {
+  const users = readUsers();
+  const current = users.find((user) => user.id === userId);
+  if (!current) {
+    throw new AuthError('Пользователь не найден');
+  }
+
+  if (!input.currentPassword) {
+    throw new AuthError('Введите текущий пароль', 'currentPassword');
+  }
+
+  const isCurrentValid = await verifyPassword(input.currentPassword, current.passwordHash);
+  if (!isCurrentValid) {
+    throw new AuthError('Неверный текущий пароль', 'currentPassword');
+  }
+
+  if (!input.newPassword) {
+    throw new AuthError('Введите новый пароль', 'newPassword');
+  }
+
+  if (input.newPassword.length < MIN_PASSWORD_LENGTH) {
+    throw new AuthError(`Пароль должен быть не короче ${MIN_PASSWORD_LENGTH} символов`, 'newPassword');
+  }
+
+  if (input.newPassword !== input.confirmPassword) {
+    throw new AuthError('Пароли не совпадают', 'confirmPassword');
+  }
+
+  const passwordHash = await hashPassword(input.newPassword);
+  const updatedUser: User = { ...current, passwordHash };
+  writeUsers(users.map((user) => (user.id === userId ? updatedUser : user)));
+};
+
 export const subscribeToAuth = (callback: () => void) => {
   window.addEventListener('storage', callback);
   window.addEventListener('auth-updated', callback);

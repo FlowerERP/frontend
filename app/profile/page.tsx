@@ -3,9 +3,10 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LogOut, Shield } from 'lucide-react';
-import { AuthError, updateProfile } from '../../lib/services/auth';
+import { AuthError, changePassword, updateProfile } from '../../lib/services/auth';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/Input/Input';
+import { PasswordInput } from '../../components/ui/PasswordInput/PasswordInput';
 import { useUser } from '../../providers/UserProvider';
 import { useToast } from '../../providers/ToastProvider';
 import styles from './page.module.css';
@@ -26,6 +27,12 @@ export default function ProfilePage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordErrors, setPasswordErrors] = useState<Record<string, string>>({});
+  const [passwordFormError, setPasswordFormError] = useState<string | null>(null);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
 
   if (!user) return null;
 
@@ -70,6 +77,40 @@ export default function ProfilePage() {
       }
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleChangePassword = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setPasswordErrors({});
+    setPasswordFormError(null);
+
+    const formData = new FormData(event.currentTarget);
+    const nextCurrentPassword = String(formData.get('currentPassword') ?? '');
+    const nextNewPassword = String(formData.get('newPassword') ?? '');
+    const nextConfirmPassword = String(formData.get('confirmPassword') ?? '');
+    setCurrentPassword(nextCurrentPassword);
+    setNewPassword(nextNewPassword);
+    setConfirmPassword(nextConfirmPassword);
+    setIsChangingPassword(true);
+    try {
+      await changePassword(user.id, {
+        currentPassword: nextCurrentPassword,
+        newPassword: nextNewPassword,
+        confirmPassword: nextConfirmPassword,
+      });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      showToast('Пароль изменён', 'success');
+    } catch (error) {
+      if (error instanceof AuthError && error.field) {
+        setPasswordErrors({ [error.field]: error.message });
+      } else {
+        setPasswordFormError(error instanceof Error ? error.message : 'Не удалось изменить пароль');
+      }
+    } finally {
+      setIsChangingPassword(false);
     }
   };
 
@@ -156,10 +197,63 @@ export default function ProfilePage() {
 
         <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '24px' }}>
           <h2 className={styles['section-title']}>Безопасность</h2>
+          <form onSubmit={handleChangePassword} noValidate>
+            {passwordFormError && (
+              <p className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {passwordFormError}
+              </p>
+            )}
+            <div className={styles['form-grid']}>
+              <div className="flex flex-col gap-1.5" style={{ gridColumn: '1 / -1' }}>
+                <PasswordInput
+                  label="Текущий пароль"
+                  id="currentPassword"
+                  name="currentPassword"
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={(event) => setCurrentPassword(event.target.value)}
+                />
+                {passwordErrors.currentPassword && (
+                  <p className="text-xs text-destructive">{passwordErrors.currentPassword}</p>
+                )}
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <PasswordInput
+                  label="Новый пароль"
+                  id="newPassword"
+                  name="newPassword"
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                />
+                {passwordErrors.newPassword && (
+                  <p className="text-xs text-destructive">{passwordErrors.newPassword}</p>
+                )}
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <PasswordInput
+                  label="Подтверждение нового пароля"
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                />
+                {passwordErrors.confirmPassword && (
+                  <p className="text-xs text-destructive">{passwordErrors.confirmPassword}</p>
+                )}
+              </div>
+            </div>
+            <div className="mt-5 flex items-center gap-3">
+              <Button type="submit" disabled={isChangingPassword}>
+                {isChangingPassword ? 'Сохраняем...' : 'Изменить пароль'}
+              </Button>
+            </div>
+          </form>
           <button
             className={styles['btn-danger']}
             onClick={handleLogout}
-            style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '24px' }}
           >
             <LogOut size={18} /> Выйти из аккаунта
           </button>

@@ -7,7 +7,7 @@ import { Counter } from '../../ui/Counter/Counter';
 import { Modal } from '../../ui/Modal/Modal';
 import { NumberInput } from '../../ui/NumberInput/NumberInput';
 import { SearchInput } from '../../ui/SearchInput/SearchInput';
-import { Flower, OperationItem, OperationRecord } from '../../../lib/types';
+import { Flower, OperationItem, OperationRecord, PaymentMethod } from '../../../lib/types';
 import { applyDiscountPercent } from '../../../lib/utils/discount';
 import { formatDate, formatDateTime, formatMoney } from '../../../lib/utils/format';
 import { buildProductSuggestions } from '../../../lib/utils/product-search';
@@ -23,12 +23,25 @@ interface SaleEditModalProps {
   record: OperationRecord;
   flowers: Flower[];
   onClose: () => void;
-  onSave: (recordId: string, items: OperationItem[], discountPercent: number) => void;
+  onSave: (
+    recordId: string,
+    items: OperationItem[],
+    discountPercent: number,
+    paymentMethod?: PaymentMethod,
+  ) => void;
 }
+
+const PAYMENT_METHOD_OPTIONS: { value: PaymentMethod; label: string }[] = [
+  { value: 'cash', label: 'Наличные' },
+  { value: 'noncash', label: 'Безналичные' },
+];
 
 export const SaleEditModal = ({ record, flowers, onClose, onSave }: SaleEditModalProps) => {
   const initialDiscount = resolveSaleDiscountPercent(record, flowers);
   const [discountPercent, setDiscountPercent] = useState(initialDiscount);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | undefined>(
+    record.paymentMethod,
+  );
   const [items, setItems] = useState<OperationItem[]>(() =>
     (record.items ?? []).map((item) => ({
       ...item,
@@ -104,7 +117,7 @@ export const SaleEditModal = ({ record, flowers, onClose, onSave }: SaleEditModa
 
     if (nextItems.length === 0) return;
 
-    onSave(record.id, nextItems, discountPercent);
+    onSave(record.id, nextItems, discountPercent, paymentMethod);
   };
 
   return (
@@ -180,6 +193,29 @@ export const SaleEditModal = ({ record, flowers, onClose, onSave }: SaleEditModa
           >
             <Plus size={16} /> Добавить
           </button>
+        </div>
+
+        <div className={styles.payment}>
+          <span className={styles['payment__label']}>Способ оплаты</span>
+          <div className={styles['payment__options']}>
+            {PAYMENT_METHOD_OPTIONS.map((option) => {
+              const isActive = paymentMethod === option.value;
+
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={`${styles['payment__btn']} ${
+                    isActive ? styles['payment__btn--active'] : ''
+                  }`}
+                  aria-pressed={isActive}
+                  onClick={() => setPaymentMethod(option.value)}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className={styles.discount}>

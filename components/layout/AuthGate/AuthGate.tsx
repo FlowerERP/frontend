@@ -13,6 +13,15 @@ const SUBSCRIPTION_PATH = '/subscription';
 const STORES_PATH = '/stores';
 const FLORIST_PATH = '/sales';
 const SUPPORT_PATH = '/support';
+const REMINDERS_PATH = '/reminders';
+
+const isFloristAllowedPath = (pathname: string): boolean => {
+  return (
+    pathname === FLORIST_PATH ||
+    pathname === SUPPORT_PATH ||
+    pathname === REMINDERS_PATH
+  );
+};
 
 const isPublicPath = (pathname: string): boolean => {
   return AUTH_PATHS.includes(pathname) || pathname.startsWith('/invite/');
@@ -65,11 +74,7 @@ export const AuthGate = ({ children }: { children: React.ReactNode }) => {
       return;
     }
 
-    if (
-      user.role !== 'owner' &&
-      pathname !== FLORIST_PATH &&
-      pathname !== SUPPORT_PATH
-    ) {
+    if (user.role !== 'owner' && !isFloristAllowedPath(pathname)) {
       router.replace(FLORIST_PATH);
     }
   }, [
@@ -113,11 +118,7 @@ export const AuthGate = ({ children }: { children: React.ReactNode }) => {
     return null;
   }
 
-  if (
-    user.role !== 'owner' &&
-    pathname !== FLORIST_PATH &&
-    pathname !== SUPPORT_PATH
-  ) {
+  if (user.role !== 'owner' && !isFloristAllowedPath(pathname)) {
     return null;
   }
 

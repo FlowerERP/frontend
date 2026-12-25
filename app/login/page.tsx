@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AuthLayout } from '../../components/auth/AuthLayout';
 import { Input } from '../../components/ui/Input/Input';
+import { PasswordInput } from '../../components/ui/PasswordInput/PasswordInput';
 import { Button } from '../../components/ui/button';
 import { AuthError, login } from '../../lib/services/auth';
 import { useUser } from '../../providers/UserProvider';
@@ -74,10 +75,9 @@ function LoginForm() {
         </div>
 
         <div className={styles.field}>
-          <Input
+          <PasswordInput
             label="Пароль"
             id="login-password"
-            type="password"
             autoComplete="current-password"
             placeholder="Введите пароль"
             value={password}

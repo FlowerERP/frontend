@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { AuthLayout } from '../../../components/auth/AuthLayout';
 import { Input } from '../../../components/ui/Input/Input';
+import { PasswordInput } from '../../../components/ui/PasswordInput/PasswordInput';
 import { Button } from '../../../components/ui/button';
 import { useIsHydrated } from '../../../lib/hooks/useIsHydrated';
 import { AuthError, getUserById, registerEmployee } from '../../../lib/services/auth';
@@ -139,10 +140,9 @@ export default function InvitePage() {
         </div>
 
         <div className={styles.field}>
-          <Input
+          <PasswordInput
             label="Пароль"
             id="invite-password"
-            type="password"
             autoComplete="new-password"
             placeholder="Минимум 8 символов"
             value={password}

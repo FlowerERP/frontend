@@ -15,6 +15,7 @@ import {
   formatDateTime,
   formatMoney,
   formatOperationComposition,
+  formatPaymentMethod,
 } from '../../lib/utils/format';
 import { useToast } from '../../providers/ToastProvider';
 import styles from './page.module.css';
@@ -157,6 +158,9 @@ function HistoryList() {
                         {record.isArchived ? formatDate(record.date) : formatDateTime(record.date)}
                       </span>
                       {record.isArchived && <span className={styles['row__archive']}>Архив</span>}
+                      {record.type === 'sale' && record.paymentMethod && (
+                        <span>{formatPaymentMethod(record.paymentMethod)}</span>
+                      )}
                       {record.employeeName && <span>Сотрудник: {record.employeeName}</span>}
                       {record.itemsCount > 0 ? (
                         <span>{record.itemsCount} шт.</span>

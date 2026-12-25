@@ -4,16 +4,22 @@ import { memo, useState, useMemo, useCallback, useSyncExternalStore, useRef, use
 import Image from 'next/image';
 import {
   AlertTriangle,
+  Banknote,
   CheckCircle2,
-  Flower2,
+  CreditCard,
   History as HistoryIcon,
-  ShoppingBag,
   X,
 } from 'lucide-react';
-import { Flower as FlowerType, OperationItem, OperationRecord, ProductType } from '../../lib/types';
+import {
+  Flower as FlowerType,
+  OperationItem,
+  OperationRecord,
+  PaymentMethod,
+  ProductType,
+} from '../../lib/types';
 import { flowerService, subscribeToFlowers } from '../../lib/services/flowers';
 import { inventoryService, subscribeToInventory } from '../../lib/services/inventory';
-import { BOUQUET_TYPE_ID, typeService, subscribeToTypes } from '../../lib/services/types';
+import { typeService, subscribeToTypes } from '../../lib/services/types';
 import { historyService, subscribeToHistory } from '../../lib/services/history';
 import { getStoreStorageKey } from '../../lib/services/store-scope';
 import { usePersistentCart } from '../../lib/hooks/usePersistentCart';
@@ -23,6 +29,7 @@ import { useIncrementalList } from '../../lib/hooks/useIncrementalList';
 import { usePersistentViewMode, ProductViewMode } from '../../lib/hooks/usePersistentViewMode';
 import { matchesTypeFilter } from '../../lib/utils/product-filter';
 import { buildProductSuggestions, matchesProductSearch } from '../../lib/utils/product-search';
+import { parseNumericInput } from '../../lib/utils/numeric';
 import { calculateSaleInventoryDeltas, calculateSaleTotals } from '../../lib/utils/sale-adjustments';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/utils/format';
 import { useToast } from '../../providers/ToastProvider';
@@ -32,6 +39,7 @@ import { applyDiscountPercent } from '../../lib/utils/discount';
 import { Counter } from '../../components/ui/Counter/Counter';
 import { Modal } from '../../components/ui/Modal/Modal';
 import { Input } from '../../components/ui/Input/Input';
+import { Select } from '../../components/ui/Select/Select';
 import { FileInput } from '../../components/ui/FileInput/FileInput';
 import { FavoriteButton } from '../../components/ui/FavoriteButton/FavoriteButton';
 import { SearchInput } from '../../components/ui/SearchInput/SearchInput';
@@ -402,7 +410,7 @@ export default function SalesPage() {
   }, [cart]);
 
   // Проведение продажи
-  const handleCheckout = useCallback(() => {
+  const handleCheckout = useCallback((paymentMethod: PaymentMethod) => {
     if (cart.length === 0) return;
 
     try {
@@ -427,6 +435,7 @@ export default function SalesPage() {
             typeId: i.flower.typeId
           })),
           discountPercent,
+          { paymentMethod },
       );
 
       window.dispatchEvent(new Event('flowers-updated'));
@@ -438,7 +447,12 @@ export default function SalesPage() {
       localStorage.removeItem(discountStorageKey);
 
       setIsSuccess(true);
-      showToast('Продажа успешно оформлена!', 'success');
+      showToast(
+        paymentMethod === 'cash'
+          ? 'Продажа оформлена: наличный расчёт'
+          : 'Продажа оформлена: безналичный расчёт',
+        'success',
+      );
       setTimeout(() => setIsSuccess(false), 3000);
     } catch (error) {
       console.error(error);
@@ -455,55 +469,6 @@ export default function SalesPage() {
     cartStorageKey,
     discountStorageKey,
   ]);
-
-  // Сборка и продажа букета
-  const handleQuickBouquetCheckout = () => {
-    if (cart.length === 0) {
-      showToast('Добавьте товары для сборки букета', 'error');
-      return;
-    }
-
-    try {
-      const stockDeltas: Record<string, number> = {};
-      cart.forEach((item) => {
-        stockDeltas[item.flower.id] = (stockDeltas[item.flower.id] ?? 0) - item.quantity;
-      });
-      inventoryService.updateStockBatch(stockDeltas);
-
-      const compositionStr = cart.map(i => `${i.flower.name} (${i.quantity})`).join(', ');
-
-      historyService.addRecord(
-          'sale',
-          cartTotal,
-          cartCount,
-          [{
-            id: crypto.randomUUID(),
-            name: 'Быстрый букет',
-            quantity: 1,
-            price: cartTotal,
-            basePrice: cartSubtotal,
-            details: compositionStr,
-            typeId: BOUQUET_TYPE_ID
-          }],
-          discountPercent,
-      );
-
-      window.dispatchEvent(new Event('flowers-updated'));
-      window.dispatchEvent(new Event('history-updated'));
-
-      setCart([]);
-      setDiscountPercent(0);
-      localStorage.removeItem(cartStorageKey);
-      localStorage.removeItem(discountStorageKey);
-
-      setIsSuccess(true);
-      showToast('Букет собран и успешно продан!', 'success');
-      setTimeout(() => setIsSuccess(false), 3000);
-    } catch (error) {
-      console.error(error);
-      showToast('Ошибка при сборке букета', 'error');
-    }
-  };
 
   // Оформление брака
   const handleDefectSubmit = (e: React.FormEvent) => {
@@ -550,6 +515,7 @@ export default function SalesPage() {
     recordId: string,
     items: OperationItem[],
     discountPercent: number,
+    paymentMethod?: PaymentMethod,
   ) => {
     const currentSale = sales.find((record) => record.id === recordId);
     if (!currentSale) {
@@ -567,6 +533,7 @@ export default function SalesPage() {
         items,
         ...calculateSaleTotals(items),
         discountPercent,
+        ...(paymentMethod ? { paymentMethod } : {}),
       });
       setEditingSaleId(null);
       showToast('Продажа обновлена', 'success');
@@ -700,9 +667,10 @@ export default function SalesPage() {
                           <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}>
 
                             <input
-                                type="number"
+                                type="text"
+                                inputMode="numeric"
                                 value={item.customPrice}
-                                onChange={(e) => handlePriceChange(item.flower.id, parseInt(e.target.value))}
+                                onChange={(e) => handlePriceChange(item.flower.id, parseNumericInput(e.target.value))}
                                 onKeyDown={(e) => {
                                   if (e.key === 'Tab' && !e.shiftKey) {
                                     e.preventDefault();
@@ -816,17 +784,20 @@ export default function SalesPage() {
                 </div>
 
                 <div className={styles['cart-actions']}>
-                  <button className={`${styles['btn-sell']} btn-checkout`} onClick={handleCheckout}>
-                    <ShoppingBag size={18} /> Оформить продажу
+                  <button
+                    type="button"
+                    className={`${styles['btn-sell']} btn-checkout`}
+                    onClick={() => handleCheckout('cash')}
+                  >
+                    <Banknote size={18} /> Наличный расчёт
                   </button>
 
                   <button
-                      className={styles['btn-bouquet']}
-                      onClick={handleQuickBouquetCheckout}
-                      type="button"
-                      tabIndex={-1}
+                    type="button"
+                    className={`${styles['btn-sell']} btn-checkout`}
+                    onClick={() => handleCheckout('noncash')}
                   >
-                    <Flower2 size={18} /> Собрать букет
+                    <CreditCard size={18} /> Безналичный расчёт
                   </button>
 
                   <button
@@ -846,16 +817,21 @@ export default function SalesPage() {
         <Modal isOpen={isDefectModalOpen} onClose={() => setIsDefectModalOpen(false)} title="Оформление брака">
           {/* Оборачиваем в форму для отправки по Enter */}
           <form onSubmit={handleDefectSubmit} className={styles['form-grid']}>
-            <div className={styles['select-group']}>
-              <label className={styles['select-label']}>Выберите товар</label>
-              <select className={styles['select-field']} value={defectData.flowerId} onChange={(e) => setDefectData({ ...defectData, flowerId: e.target.value })} required>
-                <option value="" disabled>Выберите из ассортимента</option>
-                {flowers.map((f: FlowerType) => (
-                    <option key={f.id} value={f.id}>{f.name} (остаток: {inventory[f.id] || 0})</option>
-                ))}
-              </select>
-            </div>
-            <Input label="Количество брака" id="defect-quantity" type="number" min="1" required value={defectData.quantity} onChange={(e) => setDefectData({ ...defectData, quantity: Number(e.target.value) })} />
+            <Select
+              label="Выберите товар"
+              id="defect-flower"
+              placeholder="Выберите из ассортимента"
+              value={defectData.flowerId}
+              options={flowers.map((f: FlowerType) => ({
+                value: f.id,
+                label: `${f.name} (остаток: ${inventory[f.id] || 0})`,
+              }))}
+              onChange={(nextFlowerId) =>
+                setDefectData({ ...defectData, flowerId: nextFlowerId })
+              }
+              required
+            />
+            <Input label="Количество брака" id="defect-quantity" type="text" inputMode="numeric" required value={defectData.quantity} onChange={(e) => setDefectData({ ...defectData, quantity: parseNumericInput(e.target.value) })} />
             <FileInput label="Фото брака" onChange={(base64) => setDefectData({ ...defectData, image: base64 })} />
             <Input label="Комментарий" id="defect-comment" value={defectData.comment} onChange={(e) => setDefectData({ ...defectData, comment: e.target.value })} />
             <div className={styles['form-actions']}>

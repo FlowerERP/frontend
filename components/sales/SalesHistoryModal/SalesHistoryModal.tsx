@@ -3,7 +3,13 @@
 import { Pencil, Trash2 } from 'lucide-react';
 import { Modal } from '../../ui/Modal/Modal';
 import { Flower, OperationRecord } from '../../../lib/types';
-import { formatDate, formatDateTime, formatMoney, formatOperationComposition } from '../../../lib/utils/format';
+import {
+  formatDate,
+  formatDateTime,
+  formatMoney,
+  formatOperationComposition,
+  formatPaymentMethod,
+} from '../../../lib/utils/format';
 import { resolveSaleDiscountPercent } from '../../../lib/utils/sale-adjustments';
 import styles from './SalesHistoryModal.module.css';
 
@@ -54,6 +60,7 @@ export const SalesHistoryModal = ({
                         <span>Без детализации</span>
                       ) : null}
                       {record.isArchived && <span>Архив</span>}
+                      <span>Оплата: {formatPaymentMethod(record.paymentMethod)}</span>
                       {discountPercent > 0 ? (
                         <span>Скидка: {discountPercent}%</span>
                       ) : null}

@@ -1,5 +1,5 @@
 import { BOUQUET_TYPE_ID } from '../default-catalog';
-import { OperationItem } from '../types';
+import { OperationItem, PaymentMethod } from '../types';
 
 export const formatMoney = (value: number): string => {
   return `${value.toLocaleString('ru-RU')} ₽`;
@@ -21,6 +21,13 @@ export const formatDateTime = (isoDate: string): string => {
     hour: '2-digit',
     minute: '2-digit',
   });
+};
+
+export const formatPaymentMethod = (method?: PaymentMethod): string => {
+  if (method === 'cash') return 'Наличные';
+  if (method === 'noncash') return 'Безналичные';
+
+  return 'Не указан';
 };
 
 export const formatOperationComposition = (items?: OperationItem[]): string => {

@@ -31,6 +31,7 @@ import {
   typeService,
 } from '../../../lib/services/types';
 import { Flower, OperationRecord, ProductType } from '../../../lib/types';
+import { sanitizeNumericInput } from '../../../lib/utils/numeric';
 import { formatDateTime, formatMoney } from '../../../lib/utils/format';
 import { buildProductHourlySales } from '../../../lib/utils/product-sales';
 import { EMBEDDED_CHART_CLASS } from '@/shared/constants/chart';
@@ -296,20 +297,18 @@ const ProductEditor = ({ flower, types }: ProductEditorProps) => {
               <Input
                 label="Цена закупки (₽)"
                 id="product-purchase-price"
-                type="number"
-                min="0"
-                step="0.01"
+                type="text"
+                inputMode="numeric"
                 value={purchasePrice}
-                onChange={(event) => setPurchasePrice(event.target.value)}
+                onChange={(event) => setPurchasePrice(sanitizeNumericInput(event.target.value))}
               />
               <Input
                 label="Цена продажи (₽)"
                 id="product-price"
-                type="number"
-                min="0"
-                step="0.01"
+                type="text"
+                inputMode="numeric"
                 value={price}
-                onChange={(event) => setPrice(event.target.value)}
+                onChange={(event) => setPrice(sanitizeNumericInput(event.target.value))}
               />
             </div>
 
@@ -320,7 +319,7 @@ const ProductEditor = ({ flower, types }: ProductEditorProps) => {
               options={typeOptions}
               value={formTypeId}
               disabled={formTypeId === BOUQUET_TYPE_ID}
-              onChange={(event) => setFormTypeId(event.target.value)}
+              onChange={(nextTypeId) => setFormTypeId(nextTypeId)}
             />
 
             <div className={styles.field}>

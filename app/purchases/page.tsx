@@ -16,6 +16,7 @@ import { useIncrementalList } from '../../lib/hooks/useIncrementalList';
 import { usePersistentViewMode, ProductViewMode } from '../../lib/hooks/usePersistentViewMode';
 import { matchesTypeFilter } from '../../lib/utils/product-filter';
 import { buildProductSuggestions, matchesProductSearch } from '../../lib/utils/product-search';
+import { parseNumericInput } from '../../lib/utils/numeric';
 import { useToast } from '../../providers/ToastProvider';
 import { QUICK_PURCHASE_QUANTITIES } from '../../shared/constants/cart';
 import { Counter } from '../../components/ui/Counter/Counter';
@@ -475,9 +476,10 @@ export default function PurchasesPage() {
                           <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}>
 
                             <input
-                                type="number"
+                                type="text"
+                                inputMode="numeric"
                                 value={item.customPrice}
-                                onChange={(e) => handlePriceChange(item.flower.id, parseInt(e.target.value))}
+                                onChange={(e) => handlePriceChange(item.flower.id, parseNumericInput(e.target.value))}
                                 onKeyDown={(e) => {
                                   if (e.key === 'Tab' && !e.shiftKey) {
                                     e.preventDefault();

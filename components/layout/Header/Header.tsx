@@ -2,6 +2,7 @@
 
 import { useScrollDirection } from '../../../lib/hooks/useScrollDirection';
 import { ThemeSwitcher } from '../../ui/ThemeSwitcher/ThemeSwitcher';
+import { NotificationsMenu } from '../../ui/NotificationsMenu/NotificationsMenu';
 import { UserMenu } from '../../ui/UserMenu/UserMenu';
 import { StoreSelector } from './StoreSelector';
 import { SidebarTrigger } from '../../ui/sidebar';
@@ -22,6 +23,7 @@ export const Header = () => {
       <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2 md:gap-3">
         <StoreSelector />
         <ThemeSwitcher />
+        <NotificationsMenu />
         <UserMenu />
       </div>
     </header>

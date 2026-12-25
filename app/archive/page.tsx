@@ -52,6 +52,7 @@ import {
 import { formatDate, formatMoney, formatOperationComposition } from '../../lib/utils/format';
 import { ALL_TYPE_FILTER_ID } from '../../lib/utils/product-filter';
 import { buildProductSuggestions, matchesProductSearch } from '../../lib/utils/product-search';
+import { sanitizeNumericInput } from '../../lib/utils/numeric';
 import { useToast } from '../../providers/ToastProvider';
 import styles from './page.module.css';
 
@@ -678,13 +679,15 @@ export default function ArchivePage() {
                     <Input
                       label="Выручка за день (₽)"
                       id={`${row.id}-revenue`}
-                      type="number"
-                      min="1"
-                      step="1"
+                      type="text"
                       inputMode="numeric"
                       value={row.revenue}
                       onChange={(event) =>
-                        handleBatchRowChange(row.id, 'revenue', event.target.value)
+                        handleBatchRowChange(
+                          row.id,
+                          'revenue',
+                          sanitizeNumericInput(event.target.value),
+                        )
                       }
                     />
                     <button
@@ -732,14 +735,12 @@ export default function ArchivePage() {
                 <Input
                   label="Выручка за день (₽)"
                   id="archive-revenue"
-                  type="number"
-                  min="1"
-                  step="1"
+                  type="text"
                   inputMode="numeric"
                   placeholder="Например, 5400"
                   value={revenueValue}
                   onChange={(event) => {
-                    setRevenueValue(event.target.value);
+                    setRevenueValue(sanitizeNumericInput(event.target.value));
                     setIsRevenueAuto(false);
                   }}
                 />
@@ -1070,8 +1071,8 @@ export default function ArchivePage() {
             placeholder="Выберите тип"
             options={typeOptions}
             value={productForm.typeId}
-            onChange={(event) =>
-              setProductForm({ ...productForm, typeId: event.target.value })
+            onChange={(nextTypeId) =>
+              setProductForm({ ...productForm, typeId: nextTypeId })
             }
             required
           />
@@ -1079,24 +1080,28 @@ export default function ArchivePage() {
             <Input
               label="Цена продажи (₽)"
               id="archive-product-price"
-              type="number"
-              min="1"
-              step="1"
+              type="text"
+              inputMode="numeric"
               value={productForm.price}
               onChange={(event) =>
-                setProductForm({ ...productForm, price: event.target.value })
+                setProductForm({
+                  ...productForm,
+                  price: sanitizeNumericInput(event.target.value),
+                })
               }
               required
             />
             <Input
               label="Цена закупки (₽, необязательно)"
               id="archive-product-purchase-price"
-              type="number"
-              min="0"
-              step="1"
+              type="text"
+              inputMode="numeric"
               value={productForm.purchasePrice}
               onChange={(event) =>
-                setProductForm({ ...productForm, purchasePrice: event.target.value })
+                setProductForm({
+                  ...productForm,
+                  purchasePrice: sanitizeNumericInput(event.target.value),
+                })
               }
             />
           </div>

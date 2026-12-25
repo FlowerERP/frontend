@@ -486,32 +486,6 @@
   cursor: not-allowed;
 }
 
-.btn-bouquet {
-  width: 100%;
-  padding: 10px;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  color: var(--text-main);
-  border-radius: var(--radius-md);
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: background-color 0.2s, border-color 0.2s;
-  cursor: pointer;
-}
-
-.btn-bouquet:hover {
-  background-color: var(--bg-main);
-  border-color: var(--primary);
-}
-
-.btn-bouquet:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--primary);
-}
-
 .btn-defect {
   width: 100%;
   padding: 10px;

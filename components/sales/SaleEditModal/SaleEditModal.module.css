@@ -133,7 +133,8 @@
   cursor: not-allowed;
 }
 
-.discount {
+.discount,
+.payment {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -144,20 +145,23 @@
   background-color: var(--bg-main);
 }
 
-.discount__label {
+.discount__label,
+.payment__label {
   font-size: 0.85rem;
   font-weight: 500;
   color: var(--text-main);
 }
 
-.discount__options {
+.discount__options,
+.payment__options {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
 }
 
-.discount__btn {
+.discount__btn,
+.payment__btn {
   min-width: 44px;
   padding: 5px 8px;
   white-space: nowrap;
@@ -171,23 +175,27 @@
   transition: border-color 0.2s, color 0.2s, background-color 0.2s;
 }
 
-.discount__btn:hover {
+.discount__btn:hover,
+.payment__btn:hover {
   border-color: var(--primary);
   color: var(--primary);
 }
 
-.discount__btn--active {
+.discount__btn--active,
+.payment__btn--active {
   border-color: var(--primary);
   background-color: var(--primary);
   color: var(--primary-text);
 }
 
-.discount__btn--active:hover {
+.discount__btn--active:hover,
+.payment__btn--active:hover {
   color: var(--primary-text);
   opacity: 0.9;
 }
 
-.discount__btn:focus-visible {
+.discount__btn:focus-visible,
+.payment__btn:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 1px;
 }

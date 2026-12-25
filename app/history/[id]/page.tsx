@@ -7,7 +7,12 @@ import { ArrowLeft, Package, Receipt } from 'lucide-react';
 import { useIsHydrated } from '../../../lib/hooks/useIsHydrated';
 import { historyService, subscribeToHistory } from '../../../lib/services/history';
 import { OperationRecord } from '../../../lib/types';
-import { formatDate, formatDateTime, formatMoney } from '../../../lib/utils/format';
+import {
+  formatDate,
+  formatDateTime,
+  formatMoney,
+  formatPaymentMethod,
+} from '../../../lib/utils/format';
 import styles from './page.module.css';
 
 const EMPTY_ARRAY: OperationRecord[] = [];
@@ -101,6 +106,14 @@ export default function OperationDetailsPage() {
             <span className={styles['meta__label']}>Тип операции</span>
             <span className={styles['meta__value']}>{operationLabel}</span>
           </div>
+          {isSale && (
+            <div className={styles['meta__item']}>
+              <span className={styles['meta__label']}>Способ оплаты</span>
+              <span className={styles['meta__value']}>
+                {formatPaymentMethod(record.paymentMethod)}
+              </span>
+            </div>
+          )}
           <div className={styles['meta__item']}>
             <span className={styles['meta__label']}>
               {record.isArchived ? 'Дата' : 'Дата и время'}

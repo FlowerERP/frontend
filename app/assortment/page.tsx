@@ -16,6 +16,7 @@ import { useIncrementalList } from '../../lib/hooks/useIncrementalList';
 import { usePersistentViewMode } from '../../lib/hooks/usePersistentViewMode';
 import { matchesTypeFilter } from '../../lib/utils/product-filter';
 import { buildProductSuggestions, matchesProductSearch } from '../../lib/utils/product-search';
+import { sanitizeNumericInput } from '../../lib/utils/numeric';
 import { useToast } from '../../providers/ToastProvider';
 import { Modal } from '../../components/ui/Modal/Modal';
 import { Input } from '../../components/ui/Input/Input';
@@ -190,7 +191,6 @@ export default function AssortmentPage() {
   const defaultBouquetType =
     types.find((type) => type.id === BOUQUET_TYPE_ID) ?? types.find(isBouquetType);
   const defaultBouquetTypeId = defaultBouquetType?.id ?? '';
-  const defaultBouquetTypeName = defaultBouquetType?.name ?? 'Букет';
 
   const bouquetActiveTypeId = types.some((type) => type.id === bouquetTypeId && !bouquetTypeIds.has(type.id))
     ? bouquetTypeId
@@ -624,20 +624,18 @@ export default function AssortmentPage() {
                 label="Тип продукта" id="type"
                 placeholder="Выберите тип"
                 options={types
-                  .filter((t) => !isFavoritesTypeId(t.id))
+                  .filter((t) => !isFavoritesTypeId(t.id) && !isBouquetType(t))
                   .map(t => ({
                     value: t.id,
                     label: t.name,
-                    disabled: t.id === BOUQUET_TYPE_ID && formData.typeId !== BOUQUET_TYPE_ID,
                   }))}
                 value={formData.typeId}
-                disabled={formData.typeId === BOUQUET_TYPE_ID}
-                onChange={(e) => setFormData({ ...formData, typeId: e.target.value })}
+                onChange={(nextTypeId) => setFormData({ ...formData, typeId: nextTypeId })}
             />
 
             <div className={styles['form-row']}>
-              <Input label="Цена закупки (₽)" id="purchasePrice" type="number" value={formData.purchasePrice} onChange={(e) => setFormData({ ...formData, purchasePrice: e.target.value })} />
-              <Input label="Цена продажи (₽)" id="price" type="number" required value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} />
+              <Input label="Цена закупки (₽)" id="purchasePrice" type="text" inputMode="numeric" value={formData.purchasePrice} onChange={(e) => setFormData({ ...formData, purchasePrice: sanitizeNumericInput(e.target.value) })} />
+              <Input label="Цена продажи (₽)" id="price" type="text" inputMode="numeric" required value={formData.price} onChange={(e) => setFormData({ ...formData, price: sanitizeNumericInput(e.target.value) })} />
             </div>
 
             <FileInput
@@ -661,17 +659,7 @@ export default function AssortmentPage() {
           <form onSubmit={handleSaveBouquet} className={styles['bouquet-form']}>
             <div className={styles['bouquet-form__main']}>
               <Input label="Название букета" id="bouquetName" required value={bouquetName} onChange={(e) => setBouquetName(e.target.value)} />
-              <Select
-                label="Тип продукта"
-                id="bouquetType"
-                options={defaultBouquetTypeId
-                  ? [{ value: defaultBouquetTypeId, label: defaultBouquetTypeName }]
-                  : []}
-                placeholder={defaultBouquetTypeId ? undefined : defaultBouquetTypeName}
-                value={defaultBouquetTypeId}
-                disabled
-              />
-              <Input label="Цена продажи (₽)" id="bouquetPrice" type="number" required value={bouquetPrice} onChange={(e) => setBouquetPrice(e.target.value)} />
+              <Input label="Цена продажи (₽)" id="bouquetPrice" type="text" inputMode="numeric" required value={bouquetPrice} onChange={(e) => setBouquetPrice(sanitizeNumericInput(e.target.value))} />
               <Input label="Описание" id="bouquetDescription" value={bouquetDescription} onChange={(e) => setBouquetDescription(e.target.value)} />
 
               <FileInput

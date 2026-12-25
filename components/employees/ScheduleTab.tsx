@@ -196,8 +196,8 @@ export const ScheduleTab = () => {
                 value={resolvedStoreId}
                 options={stores.map((store) => ({ value: store.id, label: store.name }))}
                 placeholder={stores.length === 0 ? 'Нет магазинов' : undefined}
-                onChange={(event) => {
-                  setSelectedStoreId(event.target.value);
+                onChange={(nextStoreId) => {
+                  setSelectedStoreId(nextStoreId);
                   setError(null);
                 }}
               />
@@ -263,8 +263,8 @@ export const ScheduleTab = () => {
                     ? 'Нет сотрудников в магазине'
                     : 'Выберите сотрудника'
                 }
-                onChange={(event) => {
-                  setEmployeeId(event.target.value);
+                onChange={(nextEmployeeId) => {
+                  setEmployeeId(nextEmployeeId);
                   setError(null);
                 }}
               />

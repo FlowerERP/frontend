@@ -1,4 +1,4 @@
-import { OperationItem, OperationRecord, OperationType } from '../types';
+import { OperationItem, OperationRecord, OperationType, PaymentMethod } from '../types';
 import { getCachedSessionUser } from './auth';
 import {
   buildStoreStorageKey,
@@ -14,6 +14,7 @@ const MOCK_RECORD_PREFIX = 'mock-';
 export interface AddRecordOptions {
   date?: string | Date;
   isArchived?: boolean;
+  paymentMethod?: PaymentMethod;
 }
 
 const sortRecordsByDateDesc = (records: OperationRecord[]): OperationRecord[] => {
@@ -87,6 +88,7 @@ export const historyService = {
       itemsCount,
       items,
       ...(discountPercent !== undefined ? { discountPercent } : {}),
+      ...(options?.paymentMethod ? { paymentMethod: options.paymentMethod } : {}),
       storeId,
       employeeId: currentUser?.id,
       employeeName: currentUser

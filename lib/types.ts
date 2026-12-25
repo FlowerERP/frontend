@@ -94,6 +94,8 @@ export interface OperationItem {
 
 export type OperationType = 'sale' | 'purchase' | 'defect';
 
+export type PaymentMethod = 'cash' | 'noncash';
+
 export interface OperationRecord {
   id: string;
   type: OperationType;
@@ -102,6 +104,7 @@ export interface OperationRecord {
   itemsCount: number;
   items?: OperationItem[];
   discountPercent?: number;
+  paymentMethod?: PaymentMethod;
   storeId?: string;
   employeeId?: string;
   employeeName?: string;
@@ -191,4 +194,34 @@ export interface WorkShift {
   date: string; // YYYY-MM-DD
   startTime: string; // HH:MM
   endTime: string; // HH:MM
+}
+
+export type ReminderOffsetDays = 1 | 3 | 7;
+
+export interface ReminderItem {
+  flowerId: string;
+  name: string;
+  quantity: number;
+  price: number;
+}
+
+export interface Reminder {
+  id: string;
+  title: string;
+  date: string; // YYYY-MM-DD — дата события
+  time: string; // HH:MM — время напоминания
+  offsetDays: ReminderOffsetDays;
+  items: ReminderItem[];
+  createdAt: string;
+}
+
+export type AppNotificationType = 'reminder' | 'low-stock';
+
+export interface AppNotification {
+  id: string;
+  type: AppNotificationType;
+  title: string;
+  message: string;
+  href: string;
+  createdAt: string;
 }

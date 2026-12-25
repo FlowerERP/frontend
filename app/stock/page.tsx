@@ -27,6 +27,7 @@ import { usePersistentViewMode } from '../../lib/hooks/usePersistentViewMode';
 import { matchesTypeFilter } from '../../lib/utils/product-filter';
 import { buildProductSuggestions, matchesProductSearch } from '../../lib/utils/product-search';
 import { useToast } from '../../providers/ToastProvider';
+import { LOW_STOCK_THRESHOLD } from '../../shared/constants/notifications';
 import { RequestModal } from '../../components/ui/RequestModal/RequestModal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog/ConfirmDialog';
 import { FavoriteButton } from '../../components/ui/FavoriteButton/FavoriteButton';
@@ -53,7 +54,7 @@ interface StockProductCardProps {
 
 const getStockStatus = (stock: number) => {
   if (stock === 0) return { label: 'Нет в наличии', color: '#ef4444' };
-  if (stock < 10) return { label: 'Заканчивается', color: '#f59e0b' };
+  if (stock < LOW_STOCK_THRESHOLD) return { label: 'Заканчивается', color: '#f59e0b' };
 
   return { label: 'В наличии', color: 'var(--badge-positive-text)' };
 };

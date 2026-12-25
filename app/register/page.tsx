@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AuthLayout } from '../../components/auth/AuthLayout';
 import { Input } from '../../components/ui/Input/Input';
+import { PasswordInput } from '../../components/ui/PasswordInput/PasswordInput';
 import { Button } from '../../components/ui/button';
 import { AuthError, registerOwner } from '../../lib/services/auth';
 import { useUser } from '../../providers/UserProvider';
@@ -94,10 +95,9 @@ export default function RegisterPage() {
         </div>
 
         <div className={styles.field}>
-          <Input
+          <PasswordInput
             label="Пароль"
             id="register-password"
-            type="password"
             autoComplete="new-password"
             placeholder="Минимум 8 символов"
             value={password}

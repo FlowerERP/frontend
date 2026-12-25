@@ -1,41 +1,147 @@
-.select-group {
+.select {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
-.select-label {
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--text-main);
-}
-
-.select-field {
-  padding: 10px 12px;
-  border: 1px solid var(--border-color);
+.select__trigger {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 12px;
+  border: 1px solid var(--input);
   border-radius: var(--radius-md);
-  background-color: var(--bg-main);
-  color: var(--text-main);
+  background-color: transparent;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  color: var(--foreground);
   font-family: inherit;
-  font-size: 0.9rem;
-  transition: border-color 0.2s;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-align: left;
   cursor: pointer;
-  appearance: none; /* Убираем дефолтную стрелку браузера */
-  
-  /* Добавляем свою стрелку через фон */
-  background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%236b7280%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
-  background-repeat: no-repeat;
-  background-position: right 12px top 50%;
-  background-size: 10px auto;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.select-field:focus {
+.select__trigger:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--ring) 60%, var(--input));
+}
+
+.select__trigger:focus-visible,
+.select__trigger[aria-expanded='true'] {
   outline: none;
-  border-color: var(--primary);
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
 }
 
-.select-field:disabled {
+.select__trigger:disabled {
   cursor: not-allowed;
-  color: var(--text-muted);
-  background-image: none;
+  opacity: 0.5;
+}
+
+:global(.dark) .select__trigger {
+  background-color: color-mix(in oklab, var(--input) 30%, transparent);
+}
+
+.select__value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select__value--placeholder {
+  color: var(--muted-foreground);
+}
+
+.select__chevron {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+  transition: transform 0.15s ease;
+}
+
+.select__chevron--open {
+  transform: rotate(180deg);
+}
+
+.select__menu {
+  z-index: 1000;
+  overflow-y: auto;
+  pointer-events: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--popover);
+  box-shadow:
+    0 10px 15px -3px rgb(0 0 0 / 0.1),
+    0 4px 6px -4px rgb(0 0 0 / 0.1);
+  color: var(--popover-foreground);
+  animation: select-menu-in 0.12s ease-out;
+}
+
+@keyframes select-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.select__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.select__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: calc(var(--radius-md) - 2px);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  user-select: none;
+  cursor: pointer;
+}
+
+.select__option--active {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.select__option--disabled {
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+.select__optionLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select__check {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.select__empty {
+  padding: 8px;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  text-align: center;
 }
