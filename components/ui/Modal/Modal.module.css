@@ -108,3 +108,17 @@
     overflow: auto;
   }
 }
+
+:global(.liquid) .modal-overlay {
+  background-color: oklch(0 0 0 / 22%);
+  backdrop-filter: blur(8px);
+}
+
+:global(.liquid) .modal {
+  border-color: var(--glass-border);
+  border-radius: 24px;
+  background-color: var(--popover);
+  background-image: var(--glass-sheen);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(30px) saturate(140%);
+}

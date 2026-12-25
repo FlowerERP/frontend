@@ -208,3 +208,24 @@
     min-height: 96px;
   }
 }
+
+/* --- Ликвидная тема --- */
+:global(.liquid) .calendar {
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(24px) saturate(140%);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+:global(.liquid) .nav-btn,
+:global(.liquid) .nav-icon,
+:global(.liquid) .event {
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(20px) saturate(140%);
+  border-color: var(--glass-border);
+}
+
+:global(.liquid) .cell__day--today {
+  background-image: none;
+  box-shadow: 0 6px 14px oklch(0 0 0 / 10%), inset 0 1px 0 oklch(1 0 0 / 45%);
+}

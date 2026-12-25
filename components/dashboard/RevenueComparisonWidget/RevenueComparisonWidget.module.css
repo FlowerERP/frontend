@@ -1,0 +1,112 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-surface);
+}
+
+.card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.card__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.tabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-main);
+}
+
+.tab {
+  padding: 4px 8px;
+  border: none;
+  border-radius: 4px;
+  background-color: transparent;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tab--active {
+  background-color: var(--primary);
+  color: var(--primary-text);
+}
+
+.value {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--text-main);
+  overflow-wrap: anywhere;
+}
+
+.caption {
+  margin-bottom: 12px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.compare {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+.compare__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.85rem;
+}
+
+.compare__label {
+  color: var(--text-muted);
+}
+
+.compare__value {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.compare__delta {
+  font-weight: 600;
+  text-align: right;
+}
+
+.compare__delta--positive {
+  color: #10b981;
+}
+
+.compare__delta--negative {
+  color: #ef4444;
+}
+
+/* --- Ликвидная тема --- */
+:global(.liquid) .card {
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(24px) saturate(140%);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}

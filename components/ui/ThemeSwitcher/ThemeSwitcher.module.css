@@ -28,3 +28,11 @@
   color: var(--foreground);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
 }
+
+/* --- Ликвидная тема --- */
+:global(.liquid) .switcher {
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(24px) saturate(140%);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow-sm);
+}

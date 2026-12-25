@@ -145,3 +145,18 @@
   font-size: 0.875rem;
   text-align: center;
 }
+
+/* --- Ликвидная тема --- */
+:global(.liquid) .select__trigger {
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(24px) saturate(140%);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow-sm);
+}
+
+:global(.liquid) .select__menu {
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(24px) saturate(140%);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}

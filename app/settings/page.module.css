@@ -39,8 +39,15 @@
 
 .theme-selector {
   display: flex;
-  gap: 12px;
+  align-items: stretch;
+  gap: 16px;
   margin-top: 8px;
+}
+
+.theme-selector__schemes {
+  display: flex;
+  flex: 1;
+  gap: 12px;
 }
 
 .theme-btn {
@@ -67,6 +74,11 @@
   background-color: var(--primary);
   color: var(--primary-text);
   border-color: var(--primary);
+}
+
+.theme-btn--style {
+  flex: 0 0 auto;
+  padding: 12px 20px;
 }
 
 .btn-outline {
@@ -118,5 +130,38 @@
 
   .theme-selector {
     flex-direction: column;
+    gap: 12px;
   }
+
+  .theme-selector__schemes {
+    flex-direction: column;
+  }
+
+  .theme-btn--style {
+    flex: 1;
+  }
+}
+
+/* --- Ликвидная тема --- */
+:global(.liquid) .section {
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(24px) saturate(140%);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+:global(.liquid) .theme-btn {
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(24px) saturate(140%);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow-sm);
+}
+
+:global(.liquid) .theme-btn--active {
+  background-image: none;
+  box-shadow:
+    0 10px 22px oklch(0 0 0 / 10%),
+    inset 0 1px 0 oklch(1 0 0 / 45%);
+  border-color: transparent;
+  color: var(--primary-text);
 }

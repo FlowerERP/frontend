@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { Flower2 } from 'lucide-react';
 import { NAVIGATION } from '../../../lib/constants';
 import { useUser } from '../../../providers/UserProvider';
+import { useTheme } from '../../../providers/ThemeProvider';
 import {
   Sidebar as ShadcnSidebar,
   SidebarContent,
@@ -22,6 +23,7 @@ import {
 export const Sidebar = () => {
   const pathname = usePathname();
   const { role, user } = useUser();
+  const { style } = useTheme();
 
   if (!user || !role) return null;
 
@@ -29,7 +31,7 @@ export const Sidebar = () => {
   const initial = user.firstName.trim().charAt(0).toUpperCase() || '?';
 
   return (
-    <ShadcnSidebar collapsible="icon">
+    <ShadcnSidebar collapsible="icon" variant={style === 'liquid' ? 'floating' : 'sidebar'}>
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>

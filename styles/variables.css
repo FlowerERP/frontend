@@ -31,6 +31,17 @@
   --color-primary-hover: #cccccc;
 }
 
+/* Ликвидный дизайн (стеклянная тема) */
+[data-theme="liquid"] {
+  --color-bg-main: rgba(255, 255, 255, 0.1);
+  --color-bg-surface: rgba(255, 255, 255, 0.5);
+  --color-text-main: #0f172a;
+  --color-text-muted: #475569;
+  --color-border: rgba(255, 255, 255, 0.55);
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+}
+
 /* Тема цветочного магазина */
 [data-theme="floral"] {
   --color-bg-main: #fdf5f7;

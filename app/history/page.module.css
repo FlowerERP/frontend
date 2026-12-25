@@ -214,3 +214,22 @@
     margin-left: auto;
   }
 }
+
+/* --- Ликвидная тема --- */
+:global(.liquid) .tabs,
+:global(.liquid) .row,
+:global(.liquid) .state {
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(24px) saturate(140%);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+:global(.liquid) .tab--active {
+  background-image: none;
+  box-shadow:
+    0 10px 22px oklch(0 0 0 / 10%),
+    inset 0 1px 0 oklch(1 0 0 / 45%);
+  border-color: transparent;
+  color: var(--primary-text);
+}

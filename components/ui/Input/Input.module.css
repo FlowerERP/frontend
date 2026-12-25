@@ -25,3 +25,11 @@
   outline: none;
   border-color: var(--primary);
 }
+
+/* --- Ликвидная тема --- */
+:global(.liquid) .input-field {
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(24px) saturate(140%);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow-sm);
+}

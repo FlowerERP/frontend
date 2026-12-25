@@ -62,3 +62,11 @@
 .counter__input[type=number] {
   -moz-appearance: textfield;
 }
+
+/* --- Ликвидная тема --- */
+:global(.liquid) .counter {
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(24px) saturate(140%);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow-sm);
+}

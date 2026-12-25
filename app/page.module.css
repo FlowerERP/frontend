@@ -4,6 +4,31 @@
   gap: 24px;
 }
 
+/* В режиме редактирования контент сдвигается вправо, чтобы не оказаться
+   под стеклянной панелью добавления виджетов. */
+@media (min-width: 769px) {
+  .dashboard--editing {
+    padding-left: 148px;
+  }
+
+  :global([data-slot='sidebar'][data-state='collapsed'])
+    ~ :global([data-slot='sidebar-inset'])
+    .dashboard--editing {
+    padding-left: 356px;
+  }
+}
+
+.dashboard__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.dashboard__header > div {
+  min-width: 0;
+}
+
 .dashboard__greeting {
   font-size: clamp(1.25rem, 4vw, 1.5rem);
   font-weight: 700;
@@ -63,19 +88,6 @@
   font-size: 0.95rem;
 }
 
-/* --- СЕТКИ ДЛЯ КАРТОЧЕК --- */
-.dashboard__grid-2 {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.dashboard__grid-bottom {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-}
-
 /* --- БЛОК ПОПУЛЯРНЫХ ТОВАРОВ --- */
 .popular-section {
   background-color: var(--bg-surface);
@@ -96,7 +108,9 @@
 }
 
 .popular-section__list-wrapper {
-  max-height: 30vh;
+  flex: 1;
+  min-height: 0;
+  max-height: var(--widget-list-max-height, 30vh);
   overflow-y: auto;
   padding-right: 4px;
 }
@@ -178,14 +192,6 @@
 
 /* --- АДАПТИВНОСТЬ --- */
 
-/* Планшеты (до 1024px) */
-@media (max-width: 1024px) {
-  .dashboard__grid-2,
-  .dashboard__grid-bottom {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* Телефоны (до 768px) */
 @media (max-width: 768px) {
   .dashboard {
@@ -206,4 +212,19 @@
   .popular-section__list-wrapper {
     max-height: 40vh; /* На мобилках список повыше, чтобы было удобно скроллить */
   }
+}
+
+/* --- Ликвидная тема --- */
+:global(.liquid) .popular-section {
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(24px) saturate(140%);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+:global(.liquid) .request-banner {
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(24px) saturate(140%);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow-sm);
 }

@@ -38,3 +38,11 @@
 .block__trend--negative {
   color: #ef4444;
 }
+
+/* --- Ликвидная тема --- */
+:global(.liquid) .block {
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(24px) saturate(140%);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}

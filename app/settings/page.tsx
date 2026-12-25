@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Settings, Palette, Bell, Database, Sun, Moon, Download, Trash2, Archive } from 'lucide-react';
+import { Settings, Palette, Bell, Database, Sun, Moon, Droplets, Download, Trash2, Archive } from 'lucide-react';
 import { useTheme } from '../../providers/ThemeProvider';
 import { useToast } from '../../providers/ToastProvider';
 import { inventoryService } from '../../lib/services/inventory'; // Импорт сервиса остатков
@@ -13,7 +13,7 @@ import styles from './page.module.css';
 type PendingAction = 'clear-all-data' | 'clear-stock';
 
 export default function SettingsPage() {
-  const { theme, setTheme } = useTheme();
+  const { scheme, style, setScheme, toggleStyle } = useTheme();
   const { showToast } = useToast();
 
   const [notifyLowStock, setNotifyLowStock] = useState(true);
@@ -63,20 +63,31 @@ export default function SettingsPage() {
         <div className={styles.section}>
           <h2 className={styles['section-title']}><Palette size={18} /> Внешний вид</h2>
           <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '16px' }}>
-            Выберите цветовую тему интерфейса.
+            Выберите цветовую схему и стиль интерфейса.
           </p>
           <div className={styles['theme-selector']}>
+            <div className={styles['theme-selector__schemes']} role="group" aria-label="Цветовая схема">
+              <button
+                  className={`${styles['theme-btn']} ${scheme === 'light' ? styles['theme-btn--active'] : ''}`}
+                  aria-pressed={scheme === 'light'}
+                  onClick={() => setScheme('light')}
+              >
+                <Sun size={18} /> Светлая
+              </button>
+              <button
+                  className={`${styles['theme-btn']} ${scheme === 'dark' ? styles['theme-btn--active'] : ''}`}
+                  aria-pressed={scheme === 'dark'}
+                  onClick={() => setScheme('dark')}
+              >
+                <Moon size={18} /> Тёмная
+              </button>
+            </div>
             <button
-                className={`${styles['theme-btn']} ${theme === 'light' ? styles['theme-btn--active'] : ''}`}
-                onClick={() => setTheme('light')}
+                className={`${styles['theme-btn']} ${styles['theme-btn--style']} ${style === 'liquid' ? styles['theme-btn--active'] : ''}`}
+                aria-pressed={style === 'liquid'}
+                onClick={toggleStyle}
             >
-              <Sun size={18} /> Светлая
-            </button>
-            <button
-                className={`${styles['theme-btn']} ${theme === 'dark' ? styles['theme-btn--active'] : ''}`}
-                onClick={() => setTheme('dark')}
-            >
-              <Moon size={18} /> Тёмная
+              <Droplets size={18} /> Ликвид
             </button>
           </div>
         </div>

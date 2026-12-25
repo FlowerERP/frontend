@@ -125,6 +125,29 @@ export interface User {
   createdAt: string;
 }
 
+export type DashboardWidgetId =
+  | 'sales-today'
+  | 'purchases-today'
+  | 'stock-list'
+  | 'profit'
+  | 'popular-today'
+  | 'recent-sales'
+  | 'planned-orders'
+  | 'revenue-comparison';
+
+export type DashboardWidgetSize = 'square' | 'wide' | 'large';
+
+export type DashboardWidgetSizes = Partial<Record<DashboardWidgetId, DashboardWidgetSize>>;
+
+export interface DashboardWidgetSettings {
+  widgets: DashboardWidgetId[];
+  sizes?: DashboardWidgetSizes;
+}
+
+export interface UserPageSettings {
+  dashboard?: DashboardWidgetSettings;
+}
+
 export interface SessionUser {
   id: string;
   firstName: string;

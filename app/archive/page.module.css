@@ -985,3 +985,33 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* --- Ликвидная тема --- */
+:global(.liquid) .card,
+:global(.liquid) .product-card,
+:global(.liquid) .page-state,
+:global(.liquid) .catalog-card {
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(24px) saturate(140%);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+:global(.liquid) .product-card--selected {
+  border-color: var(--primary);
+  background-color: color-mix(in oklab, var(--primary) 10%, var(--bg-surface));
+  box-shadow:
+    0 0 0 2px var(--primary),
+    var(--glass-shadow);
+}
+
+:global(.liquid) .mode-tab--active,
+:global(.liquid) .category-tab--active,
+:global(.liquid) .submit-btn {
+  background-image: none;
+  box-shadow:
+    0 10px 22px oklch(0 0 0 / 10%),
+    inset 0 1px 0 oklch(1 0 0 / 45%);
+  border-color: transparent;
+  color: var(--primary-text);
+}
